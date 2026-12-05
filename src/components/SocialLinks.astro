@@ -1,0 +1,44 @@
+---
+import { siteConfig } from '../site.config';
+import { Mail, MessageCircle, Rss } from '@lucide/astro';
+
+interface Props {
+  align?: 'center' | 'start';
+}
+
+const { align = 'center' } = Astro.props;
+const { github, email, bilibili, qq, wechat } = siteConfig.social;
+const iconCls =
+  'w-9 h-9 rounded-full inline-flex items-center justify-center glass-pill text-ink-600 dark:text-ink-200 hover:text-sakura-500 hover:border-sakura-300 transition-[border-color,color] cursor-pointer';
+---
+
+<div class:list={['flex flex-wrap items-center gap-2', align === 'center' ? 'justify-center' : 'justify-start']}>
+  {github && (
+    <a href={github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub" class={iconCls}>
+      <svg viewBox="0 0 24 24" class="w-[17px] h-[17px]" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+    </a>
+  )}
+  {bilibili && (
+    <a href={bilibili} target="_blank" rel="noopener noreferrer" aria-label="哔哩哔哩" title="哔哩哔哩" class={iconCls}>
+      <svg viewBox="0 0 24 24" class="w-[17px] h-[17px]" fill="currentColor" aria-hidden="true"><path d="M17.81 4.47c.48 0 .89.17 1.23.5.33.34.5.75.5 1.23v.06h.06c1.06.03 1.95.4 2.66 1.1.7.7 1.07 1.6 1.1 2.67v7.46c-.03 1.06-.4 1.95-1.1 2.66-.71.71-1.6 1.08-2.66 1.1H4.4c-1.07-.02-1.96-.39-2.66-1.1-.71-.71-1.08-1.6-1.1-2.66V10.03c.02-1.07.39-1.96 1.1-2.67.7-.7 1.59-1.07 2.66-1.1h.06V6.2c0-.48.17-.89.5-1.23.34-.33.75-.5 1.23-.5.48 0 .89.17 1.23.5l2.25 1.79h4.66l2.25-1.79c.34-.33.75-.5 1.23-.5ZM6.4 9.73c-.53.02-.97.2-1.32.55-.35.35-.53.79-.55 1.32v5.35c.02.53.2.97.55 1.32.35.35.79.53 1.32.55h11.2c.53-.02.97-.2 1.32-.55.35-.35.53-.79.55-1.32V11.6c-.02-.53-.2-.97-.55-1.32-.35-.35-.79-.53-1.32-.55H6.4Zm2.13 2.4c.48 0 .88.16 1.2.48.32.32.48.72.48 1.2v.94c0 .48-.16.88-.48 1.2-.32.32-.72.48-1.2.48-.48 0-.88-.16-1.2-.48a1.6 1.6 0 0 1-.48-1.2v-.94c0-.48.16-.88.48-1.2.32-.32.72-.48 1.2-.48Zm6.94 0c.48 0 .88.16 1.2.48.32.32.48.72.48 1.2v.94c0 .48-.16.88-.48 1.2-.32.32-.72.48-1.2.48-.48 0-.88-.16-1.2-.48a1.6 1.6 0 0 1-.48-1.2v-.94c0-.48.16-.88.48-1.2.32-.32.72-.48 1.2-.48Z"/></svg>
+    </a>
+  )}
+  {email && (
+    <a href={`mailto:${email}`} aria-label="邮箱" title={email} class={iconCls}>
+      <Mail class="w-[17px] h-[17px]" />
+    </a>
+  )}
+  {qq && (
+    <button type="button" data-copy={qq} data-copy-msg={`已复制 QQ：${qq}`} aria-label="QQ" title={`QQ：${qq}`} class={iconCls}>
+      <span class="text-xs font-mono">QQ</span>
+    </button>
+  )}
+  {wechat && (
+    <button type="button" data-copy={wechat} data-copy-msg={`已复制微信号：${wechat}`} aria-label="微信" title={`微信：${wechat}`} class={iconCls}>
+      <MessageCircle class="w-[17px] h-[17px]" />
+    </button>
+  )}
+  <a href="/rss.xml" aria-label="RSS" title="RSS" class={iconCls}>
+    <Rss class="w-[17px] h-[17px]" />
+  </a>
+</div>

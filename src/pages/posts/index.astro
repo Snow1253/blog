@@ -1,0 +1,18 @@
+---
+// 「文章」页已并入「归档」，保留旧地址并带上查询参数跳转
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <meta http-equiv="refresh" content="0; url=/archives" />
+    <link rel="canonical" href="/archives" />
+    <title>跳转到归档</title>
+    <script is:inline>location.replace('/archives' + location.search);</script>
+  </head>
+  <body>
+    <a href="/archives">前往归档</a>
+  </body>
+</html>

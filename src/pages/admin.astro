@@ -1,0 +1,569 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { PALETTES } from '../utils/palettes';
+import { Settings, FileText, MessageCircleHeart, BookOpen, Image, FolderGit2, Camera, Lock, Plus, Save, Trash2, ExternalLink, Upload, Images, X } from '@lucide/astro';
+
+const isDev = import.meta.env.DEV;
+---
+
+<BaseLayout title="本地控制台" description="Astro 个人博客本地可视化后台">
+  {!isDev ? (
+    <section class="bento-card p-10 text-center max-w-xl mx-auto my-12">
+      <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-sakura-500/15 flex items-center justify-center text-sakura-500">
+        <Lock class="w-7 h-7" />
+      </div>
+      <h1 class="text-2xl text-ink-900 dark:text-white mb-2">控制台仅在本地开发模式可用</h1>
+      <p class="text-sm text-ink-600 dark:text-ink-300 leading-relaxed">
+        为了保护站点安全，线上静态构建版本已自动关闭控制台写入能力。请在本地终端运行 <code>npm run dev</code> 后访问 <code>/admin</code>。
+      </p>
+    </section>
+  ) : (
+    <div id="admin-root" class="space-y-6">
+      <!-- 顶部栏 -->
+      <section class="bento-card p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl text-ink-900 dark:text-white">本地可视化控制台</h1>
+          <p class="text-xs sm:text-sm text-ink-500 dark:text-ink-300 mt-0.5">
+            修改将直接保存到本地项目文件，仅在 <code>npm run dev</code> 下运行
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-admin-tab="settings" class="px-3.5 py-2 rounded-full text-xs sm:text-sm bg-sakura-500 text-white shadow inline-flex items-center gap-1.5 cursor-pointer">
+            <Settings class="w-4 h-4" /> 站点设置
+          </button>
+          <button type="button" data-admin-tab="posts" class="glass-pill px-3.5 py-2 rounded-full text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer">
+            <FileText class="w-4 h-4" /> 文章
+          </button>
+          <button type="button" data-admin-tab="moments" class="glass-pill px-3.5 py-2 rounded-full text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer">
+            <MessageCircleHeart class="w-4 h-4" /> 碎碎念
+          </button>
+          <button type="button" data-admin-tab="photos" class="glass-pill px-3.5 py-2 rounded-full text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer">
+            <Camera class="w-4 h-4" /> 照片墙
+          </button>
+          <button type="button" data-admin-tab="projects" class="glass-pill px-3.5 py-2 rounded-full text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer">
+            <FolderGit2 class="w-4 h-4" /> 项目
+          </button>
+          <button type="button" data-admin-tab="about" class="glass-pill px-3.5 py-2 rounded-full text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer">
+            <BookOpen class="w-4 h-4" /> 关于页
+          </button>
+          <button type="button" data-admin-tab="assets" class="glass-pill px-3.5 py-2 rounded-full text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer">
+            <Image class="w-4 h-4" /> 素材库
+          </button>
+        </div>
+      </section>
+
+      <!-- Tab 1: 站点设置 -->
+      <section data-admin-panel="settings" class="bento-card p-6 sm:p-8 space-y-6">
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+          <h2 class="text-lg text-ink-900 dark:text-white">基础信息、外观与互动挂件</h2>
+          <button type="button" id="cfg-save-btn" class="px-5 py-2.5 rounded-2xl bg-sakura-500 hover:bg-sakura-600 text-white text-sm shadow-lg shadow-sakura-500/20 inline-flex items-center gap-2 cursor-pointer transition-colors">
+            <Save class="w-4 h-4" /> 保存站点配置
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <label class="admin-label">网站标题<input id="cfg-title" class="admin-input" /></label>
+          <label class="admin-label">博主昵称<input id="cfg-author" class="admin-input" /></label>
+          <label class="admin-label">状态徽章<input id="cfg-statusTag" class="admin-input" placeholder="如：在校日常" /></label>
+          <label class="admin-label">首页签名<input id="cfg-motto" class="admin-input" placeholder="留空则显示个人简介" /></label>
+          <label class="admin-label">导航栏前缀<input id="cfg-navPrefix" class="admin-input" /></label>
+          <label class="admin-label">导航栏分隔符<input id="cfg-navSuffix" class="admin-input" /></label>
+          <label class="admin-label">导航栏后缀<input id="cfg-navAfter" class="admin-input" /></label>
+          <label class="admin-label">建站时间（ISO 格式）<input id="cfg-buildDate" class="admin-input font-mono" /></label>
+          <label class="admin-label md:col-span-2 lg:col-span-4">站点描述（SEO）<input id="cfg-description" class="admin-input" /></label>
+          <label class="admin-label md:col-span-2 lg:col-span-4">个人简介<textarea id="cfg-bio" rows="2" class="admin-input"></textarea></label>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t hairline">
+          <label class="admin-label">头像路径 / URL
+            <span class="flex items-center gap-1.5">
+              <img id="cfg-avatar-preview" src="/avatar.svg" alt="" class="w-9 h-9 rounded-xl object-cover border hairline shrink-0 bg-ink-100 dark:bg-ink-900" />
+              <input id="cfg-avatar" class="admin-input flex-1" />
+              <label class="admin-mini-btn">上传<input id="cfg-avatar-upload" type="file" accept="image/*" class="hidden" /></label>
+              <button type="button" data-pick-asset="cfg-avatar" class="admin-mini-btn">选图</button>
+            </span>
+          </label>
+          <label class="admin-label">网站图标（Favicon）
+            <span class="flex items-center gap-1.5">
+              <img id="cfg-favicon-preview" src="/avatar.svg" alt="" class="w-9 h-9 rounded-xl object-contain border hairline shrink-0 bg-ink-100 dark:bg-ink-900 p-0.5" />
+              <input id="cfg-favicon" class="admin-input flex-1" />
+              <label class="admin-mini-btn">上传<input id="cfg-favicon-upload" type="file" accept="image/*" class="hidden" /></label>
+              <button type="button" data-pick-asset="cfg-favicon" class="admin-mini-btn">选图</button>
+            </span>
+          </label>
+          <label class="admin-label">日间壁纸路径 / URL
+            <span class="flex items-center gap-1.5">
+              <img id="cfg-wallpaperDay-preview" src="" alt="" class="hidden w-14 h-9 rounded-xl object-cover border hairline shrink-0 bg-ink-100 dark:bg-ink-900" />
+              <input id="cfg-wallpaperDay" class="admin-input flex-1" placeholder="留空则使用默认渐变背景" />
+              <label class="admin-mini-btn">上传<input id="cfg-wallpaperDay-upload" type="file" accept="image/*" class="hidden" /></label>
+              <button type="button" data-pick-asset="cfg-wallpaperDay" class="admin-mini-btn">选图</button>
+            </span>
+          </label>
+          <label class="admin-label">夜间壁纸路径 / URL
+            <span class="flex items-center gap-1.5">
+              <img id="cfg-wallpaperNight-preview" src="" alt="" class="hidden w-14 h-9 rounded-xl object-cover border hairline shrink-0 bg-ink-100 dark:bg-ink-900" />
+              <input id="cfg-wallpaperNight" class="admin-input flex-1" placeholder="留空则跟随日间或暗色渐变" />
+              <label class="admin-mini-btn">上传<input id="cfg-wallpaperNight-upload" type="file" accept="image/*" class="hidden" /></label>
+              <button type="button" data-pick-asset="cfg-wallpaperNight" class="admin-mini-btn">选图</button>
+            </span>
+          </label>
+          <label class="admin-label">首页打字机循环词条（一行一句）<textarea id="cfg-signatureLines" rows="3" class="admin-input"></textarea></label>
+          <label class="admin-label">研究动态「当前关注」（可选，显示在热力图上方，一行一条）<textarea id="cfg-researchStatus" rows="3" class="admin-input"></textarea></label>
+        </div>
+
+        <div class="pt-4 border-t hairline space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs text-ink-600 dark:text-ink-200">全站默认主题色调（访客未手动切换时默认使用此色调）</span>
+            <span class="text-[11px] text-ink-400">点击可直接预览效果</span>
+          </div>
+          <div id="cfg-palette-picker" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {PALETTES.map((p) => (
+              <button
+                type="button"
+                data-cfg-palette={p.id}
+                class="glass-pill rounded-2xl p-2.5 flex items-center gap-2.5 text-left cursor-pointer transition-all hover:border-sakura-300"
+              >
+                <span class="w-6 h-6 rounded-full shrink-0 ring-2 ring-white/80 dark:ring-white/20" style={`background-color: ${p.swatch};`}></span>
+                <span class="min-w-0">
+                  <span class="block text-xs sm:text-sm text-ink-900 dark:text-white truncate">{p.name}</span>
+                  <span class="block text-[11px] text-ink-400 truncate">{p.hint}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t hairline">
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center gap-5">
+              <label class="inline-flex items-center gap-2 text-sm cursor-pointer">
+                <input id="cfg-enableParticles" type="checkbox" class="w-4 h-4 accent-sakura-500" /> 樱花 / 流萤粒子
+              </label>
+              <label class="inline-flex items-center gap-2 text-sm cursor-pointer">
+                <input id="cfg-danmakuEnabled" type="checkbox" class="w-4 h-4 accent-sakura-500" /> 顶部轻弹幕
+              </label>
+              <label class="inline-flex items-center gap-2 text-sm cursor-pointer">
+                <input id="cfg-musicEnabled" type="checkbox" class="w-4 h-4 accent-sakura-500" /> 音乐播放器
+              </label>
+            </div>
+            <label class="admin-label">顶部弹幕词条（一行一条，最多同时展示 5 条）<textarea id="cfg-danmakuItems" rows="4" class="admin-input"></textarea></label>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex items-center gap-5">
+              <label class="inline-flex items-center gap-2 text-sm cursor-pointer">
+                <input id="cfg-mascotEnabled" type="checkbox" class="w-4 h-4 accent-sakura-500" /> 左下角看板娘挂件
+              </label>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="admin-label">看板娘名称<input id="cfg-mascotName" class="admin-input" placeholder="小看板" /></label>
+              <label class="admin-label">看板娘立绘路径
+                <span class="flex gap-1.5">
+                  <input id="cfg-mascotImage" class="admin-input flex-1" placeholder="/avatar.svg" />
+                  <label class="admin-mini-btn">
+                    上传<input id="cfg-mascotUpload" type="file" accept="image/*" class="hidden" />
+                  </label>
+                  <button type="button" data-pick-asset="cfg-mascotImage" class="admin-mini-btn">选图</button>
+                </span>
+              </label>
+            </div>
+            <label class="admin-label">看板娘随机气泡台词（一行一句）<textarea id="cfg-mascotQuotes" rows="2" class="admin-input"></textarea></label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 pt-4 border-t hairline">
+          <label class="admin-label">GitHub 主页<input id="cfg-github" class="admin-input" /></label>
+          <label class="admin-label">哔哩哔哩<input id="cfg-bilibili" class="admin-input" /></label>
+          <label class="admin-label">邮箱<input id="cfg-email" class="admin-input" /></label>
+          <label class="admin-label">QQ<input id="cfg-qq" class="admin-input" /></label>
+          <label class="admin-label">微信<input id="cfg-wechat" class="admin-input" /></label>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t hairline">
+          <label class="admin-label">Giscus Repo (owner/repo)<input id="cfg-giscusRepo" class="admin-input" /></label>
+          <label class="admin-label">Giscus Repo ID<input id="cfg-giscusRepoId" class="admin-input" /></label>
+          <label class="admin-label">Giscus Category<input id="cfg-giscusCategory" class="admin-input" /></label>
+          <label class="admin-label">Giscus Category ID<input id="cfg-giscusCategoryId" class="admin-input" /></label>
+        </div>
+
+        <div class="pt-4 border-t hairline space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm text-ink-900 dark:text-white">友链管理</h3>
+            <button type="button" id="cfg-add-friend" class="glass-pill px-3 py-1.5 rounded-xl text-xs inline-flex items-center gap-1 cursor-pointer hover:bg-sakura-500 hover:text-white transition-colors">
+              <Plus class="w-3.5 h-3.5" /> 添加友链
+            </button>
+          </div>
+          <div id="cfg-friends-list" class="space-y-2"></div>
+        </div>
+
+        <div class="pt-4 border-t hairline space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm text-ink-900 dark:text-white">音乐播放与网易云接入</h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="cfg-neteaseImport" class="admin-input !w-56 sm:!w-72" placeholder="粘贴网易云歌曲/歌单链接或 ID" />
+              <button type="button" id="cfg-neteaseImportBtn" class="px-3 py-1.5 rounded-xl bg-sakura-500 hover:bg-sakura-600 text-white text-xs cursor-pointer transition-colors whitespace-nowrap">
+                导入网易云
+              </button>
+              <button type="button" id="cfg-add-track" class="glass-pill px-3 py-1.5 rounded-xl text-xs inline-flex items-center gap-1 cursor-pointer hover:bg-sakura-500 hover:text-white transition-colors">
+                <Plus class="w-3.5 h-3.5" /> 手动添加
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label class="admin-label">网易云同步歌单 ID / 链接（留空则只播下方手动曲目）<input id="cfg-neteasePlaylistId" class="admin-input font-mono" placeholder="如 3778678 或 https://music.163.com/#/playlist?id=..." /></label>
+            <label class="admin-label">Meting API 地址（可选，留空用内置公共节点）<input id="cfg-metingApi" class="admin-input font-mono" placeholder="留空默认使用内置公共接口" /></label>
+          </div>
+          <div id="cfg-tracks-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- Tab 2: 文章管理 -->
+      <section data-admin-panel="posts" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <aside class="lg:col-span-3 bento-card p-4 space-y-3">
+          <button type="button" id="post-new-btn" class="w-full py-2.5 rounded-2xl bg-sakura-500 hover:bg-sakura-600 text-white text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+            <Plus class="w-4 h-4" /> 新建文章
+          </button>
+          <div id="posts-sidebar-list" class="space-y-2 max-h-[65vh] overflow-y-auto"></div>
+        </aside>
+
+        <div class="lg:col-span-9 bento-card p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button type="button" id="post-save-btn" class="px-4 py-2 rounded-xl bg-sakura-500 hover:bg-sakura-600 text-white text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                <Save class="w-4 h-4" /> 保存文章
+              </button>
+              <button type="button" id="post-delete-btn" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-600 hover:text-white dark:text-rose-300 text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                <Trash2 class="w-4 h-4" /> 删除
+              </button>
+              <a id="post-view-link" href="#" target="_blank" class="hidden glass-pill px-3.5 py-2 rounded-xl text-xs inline-flex items-center gap-1 hover:text-sakura-500 transition-colors">
+                <ExternalLink class="w-3.5 h-3.5" /> 预览页面
+              </a>
+            </div>
+
+            <div class="flex items-center gap-4 text-xs sm:text-sm">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="post-pinned" type="checkbox" class="w-4 h-4 accent-sakura-500" /> 置顶
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="post-draft" type="checkbox" class="w-4 h-4 accent-sakura-500" /> 草稿
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <label class="admin-label sm:col-span-2">文章标题<input id="post-title" class="admin-input" placeholder="输入文章标题" /></label>
+            <label class="admin-label">文件名 (slug)<input id="post-slug" class="admin-input font-mono" placeholder="my-post-slug" /></label>
+            <label class="admin-label">发布时间<span class="flex gap-1.5"><input id="post-date" class="admin-input font-mono flex-1" /><button type="button" id="post-now-btn" class="glass-pill px-2.5 rounded-xl text-xs whitespace-nowrap hover:bg-sakura-500 hover:text-white transition-colors cursor-pointer">当前时间</button></span></label>
+            <label class="admin-label">封面图路径
+              <span class="flex items-center gap-1.5">
+                <input id="post-cover" class="admin-input flex-1" placeholder="留空则显示纯文字卡片" />
+                <label class="admin-mini-btn">上传<input id="post-cover-upload" type="file" accept="image/*" class="hidden" /></label>
+                <button type="button" data-pick-asset="post-cover" class="admin-mini-btn">选图</button>
+              </span>
+            </label>
+            <label class="admin-label">标签（逗号分隔）<input id="post-tags" class="admin-input" placeholder="随笔, Astro" /></label>
+            <label class="admin-label sm:col-span-2 lg:col-span-3">文章摘要<input id="post-desc" class="admin-input" placeholder="一句话介绍文章内容" /></label>
+          </div>
+
+          <div id="post-cover-preview-wrap" class="hidden items-center gap-3 glass-pill rounded-2xl p-2.5">
+            <img id="post-cover-preview" src="" alt="封面预览" class="w-24 h-14 rounded-xl object-cover shrink-0 bg-ink-100 dark:bg-ink-900" />
+            <div class="min-w-0 flex-1 text-xs text-ink-500 dark:text-ink-300 truncate" id="post-cover-preview-url"></div>
+            <button type="button" id="post-cover-clear" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-300 text-xs hover:bg-rose-500 hover:text-white cursor-pointer transition-colors">清除封面</button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-md-insert="\n## 小节标题\n" data-md-target="post-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">H2 标题</button>
+              <button type="button" data-md-insert="**加粗内容**" data-md-target="post-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">加粗</button>
+              <button type="button" data-md-insert="\n```ts\n// code\n```\n" data-md-target="post-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">代码块</button>
+              <button type="button" data-md-insert="\n$$\nE = mc^2\n$$\n" data-md-target="post-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">公式块</button>
+              <label class="px-2.5 py-1 rounded-lg text-xs bg-sakura-500/15 text-sakura-600 dark:text-sakura-300 hover:bg-sakura-500 hover:text-white transition-colors inline-flex items-center gap-1 cursor-pointer">
+                <Upload class="w-3.5 h-3.5" /> 上传插图
+                <input id="post-md-upload" type="file" accept="image/*" multiple class="hidden" />
+              </label>
+              <button type="button" id="post-md-pick" class="glass-pill px-2.5 py-1 rounded-lg text-xs inline-flex items-center gap-1 cursor-pointer hover:bg-sakura-500 hover:text-white transition-colors">
+                <Images class="w-3.5 h-3.5" /> 素材库选图
+              </button>
+              <button type="button" data-md-insert="\n> 引用内容\n" data-md-target="post-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">引用</button>
+            </div>
+            <span class="text-[11px] text-ink-400">支持直接粘贴 (Ctrl+V) 或拖拽图片上传 · Ctrl+S 保存</span>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-md-insert="\n## 小节标题\n" data-md-target="about-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">H2 标题</button>
+            <button type="button" data-md-insert="**加粗内容**" data-md-target="about-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">加粗</button>
+            <button type="button" data-md-insert="\n```ts\n// code\n```\n" data-md-target="about-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">代码块</button>
+            <label class="px-2.5 py-1 rounded-lg text-xs bg-sakura-500/15 text-sakura-600 dark:text-sakura-300 hover:bg-sakura-500 hover:text-white transition-colors inline-flex items-center gap-1 cursor-pointer">
+              <Upload class="w-3.5 h-3.5" /> 上传插图
+              <input id="about-md-upload" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+            <button type="button" id="about-md-pick" class="glass-pill px-2.5 py-1 rounded-lg text-xs inline-flex items-center gap-1 cursor-pointer hover:bg-sakura-500 hover:text-white transition-colors">
+              <Images class="w-3.5 h-3.5" /> 素材库选图
+            </button>
+            <button type="button" data-md-insert="\n> 引用内容\n" data-md-target="about-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">引用</button>
+          </div>
+          <span class="text-[11px] text-ink-400">支持直接粘贴 (Ctrl+V) 或拖拽图片上传</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <textarea
+              id="post-content"
+              rows="18"
+              placeholder="在这里用 Markdown 书写正文..."
+              class="admin-input font-mono text-xs sm:text-sm leading-relaxed min-h-[380px]"
+            ></textarea>
+            <div
+              id="post-md-preview"
+              class="glass-pill rounded-2xl p-5 prose-anime text-sm overflow-y-auto max-h-[460px]"
+            ></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: 碎碎念管理 -->
+      <section data-admin-panel="moments" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <aside class="lg:col-span-4 bento-card p-4 space-y-3">
+          <button type="button" id="moment-new-btn" class="w-full py-2.5 rounded-2xl bg-sakura-500 hover:bg-sakura-600 text-white text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+            <Plus class="w-4 h-4" /> 发一条碎碎念
+          </button>
+          <div id="moments-sidebar-list" class="space-y-2 max-h-[60vh] overflow-y-auto"></div>
+        </aside>
+
+        <div class="lg:col-span-8 bento-card p-5 sm:p-6 space-y-4">
+          <div class="flex items-center gap-2">
+            <button type="button" id="moment-save-btn" class="px-4 py-2 rounded-xl bg-sakura-500 hover:bg-sakura-600 text-white text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+              <Save class="w-4 h-4" /> 发布 / 保存
+            </button>
+            <button type="button" id="moment-delete-btn" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-600 hover:text-white dark:text-rose-300 text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+              <Trash2 class="w-4 h-4" /> 删除
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="admin-label">文件名 ID<input id="moment-slug" class="admin-input font-mono" /></label>
+            <label class="admin-label">发布时间<span class="flex gap-1.5"><input id="moment-date" class="admin-input font-mono flex-1" /><button type="button" id="moment-now-btn" class="glass-pill px-2.5 rounded-xl text-xs whitespace-nowrap hover:bg-sakura-500 hover:text-white transition-colors cursor-pointer">当前时间</button></span></label>
+            <label class="admin-label">心情标签<input id="moment-mood" class="admin-input" placeholder="可选，如：晴天 / 摸鱼" /></label>
+            <label class="admin-label">地点<input id="moment-location" class="admin-input" placeholder="书桌前 / 图书馆" /></label>
+            <div class="admin-label sm:col-span-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span>配图（支持多图上传、素材库选图，或直接粘贴/拖拽图片）</span>
+                <div class="flex items-center gap-1.5">
+                  <label class="px-2.5 py-1 rounded-lg text-xs bg-sakura-500/15 text-sakura-600 dark:text-sakura-300 hover:bg-sakura-500 hover:text-white transition-colors inline-flex items-center gap-1 cursor-pointer">
+                    <Upload class="w-3.5 h-3.5" /> 上传配图
+                    <input id="moment-image-upload" type="file" accept="image/*" multiple class="hidden" />
+                  </label>
+                  <button type="button" id="moment-image-pick" class="glass-pill px-2.5 py-1 rounded-lg text-xs inline-flex items-center gap-1 cursor-pointer hover:bg-sakura-500 hover:text-white transition-colors">
+                    <Images class="w-3.5 h-3.5" /> 素材库选图
+                  </button>
+                </div>
+              </div>
+              <textarea id="moment-images" rows="2" placeholder="每行一张图片路径，也可点击上方直接上传" class="admin-input font-mono text-xs"></textarea>
+              <div id="moment-images-preview" class="flex flex-wrap gap-2 pt-1"></div>
+            </div>
+            <label class="admin-label sm:col-span-2">正文（支持 Markdown，可直接粘贴/拖拽图片作为配图）<textarea id="moment-content" rows="6" class="admin-input"></textarea></label>
+            <div class="sm:col-span-2">
+              <div class="text-[11px] text-ink-400 mb-1">正文预览</div>
+              <div id="moment-md-preview" class="glass-pill rounded-2xl p-4 prose-anime text-sm max-h-48 overflow-y-auto"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: 照片墙管理 -->
+      <section data-admin-panel="photos" class="hidden bento-card p-6 sm:p-8 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg text-ink-900 dark:text-white">照片墙管理（/photowall）</h2>
+            <p class="text-xs text-ink-500 dark:text-ink-300 mt-0.5">添加或上传照片后点击「保存照片墙」，首页光影画廊卡片也会同步更新</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="glass-pill px-4 py-2 rounded-xl text-xs sm:text-sm inline-flex items-center gap-1.5 hover:bg-sakura-500 hover:text-white cursor-pointer transition-colors">
+              <Plus class="w-4 h-4" /> 上传并添加照片
+              <input id="photo-upload-add" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+            <button type="button" id="photo-add-btn" class="glass-pill px-4 py-2 rounded-xl text-xs sm:text-sm inline-flex items-center gap-1.5 hover:bg-sakura-500 hover:text-white cursor-pointer transition-colors">
+              <Plus class="w-4 h-4" /> 手动添加条目
+            </button>
+            <button type="button" id="photos-save-btn" class="px-4 py-2 rounded-xl bg-sakura-500 hover:bg-sakura-600 text-white text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+              <Save class="w-4 h-4" /> 保存照片墙
+            </button>
+          </div>
+        </div>
+
+        <div id="admin-photos-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- Tab 5: 项目管理 -->
+      <section data-admin-panel="projects" class="hidden bento-card p-6 sm:p-8 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg text-ink-900 dark:text-white">项目管理（/projects）</h2>
+            <p class="text-xs text-ink-500 dark:text-ink-300 mt-0.5">管理个人作品、工具与实验项目展示卡片</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="project-add-btn" class="glass-pill px-4 py-2 rounded-xl text-xs sm:text-sm inline-flex items-center gap-1.5 hover:bg-sakura-500 hover:text-white cursor-pointer transition-colors">
+              <Plus class="w-4 h-4" /> 添加项目
+            </button>
+            <button type="button" id="projects-save-btn" class="px-4 py-2 rounded-xl bg-sakura-500 hover:bg-sakura-600 text-white text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+              <Save class="w-4 h-4" /> 保存项目列表
+            </button>
+          </div>
+        </div>
+
+        <div id="admin-projects-list" class="space-y-4"></div>
+      </section>
+
+      <!-- Tab 6: 关于页编辑 -->
+      <section data-admin-panel="about" class="hidden bento-card p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg text-ink-900 dark:text-white">关于页内容（src/about.md）</h2>
+            <p class="text-xs text-ink-500 dark:text-ink-300 mt-0.5">支持完整 Markdown 语法，保存后可在关于页即时预览</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="about-save-btn" class="px-4 py-2 rounded-xl bg-sakura-500 hover:bg-sakura-600 text-white text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+              <Save class="w-4 h-4" /> 保存关于页
+            </button>
+            <a href="/about" target="_blank" class="glass-pill px-3.5 py-2 rounded-xl text-xs inline-flex items-center gap-1 hover:text-sakura-500 transition-colors">
+              <ExternalLink class="w-3.5 h-3.5" /> 预览页面
+            </a>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-md-insert="\n## 小节标题\n" data-md-target="about-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">H2 标题</button>
+            <button type="button" data-md-insert="**加粗内容**" data-md-target="about-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">加粗</button>
+            <button type="button" data-md-insert="\n```ts\n// code\n```\n" data-md-target="about-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">代码块</button>
+            <label class="px-2.5 py-1 rounded-lg text-xs bg-sakura-500/15 text-sakura-600 dark:text-sakura-300 hover:bg-sakura-500 hover:text-white transition-colors inline-flex items-center gap-1 cursor-pointer">
+              <Upload class="w-3.5 h-3.5" /> 上传插图
+              <input id="about-md-upload" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+            <button type="button" id="about-md-pick" class="glass-pill px-2.5 py-1 rounded-lg text-xs inline-flex items-center gap-1 cursor-pointer hover:bg-sakura-500 hover:text-white transition-colors">
+              <Images class="w-3.5 h-3.5" /> 素材库选图
+            </button>
+            <button type="button" data-md-insert="\n> 引用内容\n" data-md-target="about-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">引用</button>
+          </div>
+          <span class="text-[11px] text-ink-400">支持直接粘贴 (Ctrl+V) 或拖拽图片上传</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <textarea
+            id="about-content"
+            rows="18"
+            placeholder="在这里用 Markdown 书写关于页..."
+            class="admin-input font-mono text-xs sm:text-sm leading-relaxed min-h-[380px]"
+          ></textarea>
+          <div
+            id="about-md-preview"
+            class="glass-pill rounded-2xl p-5 prose-anime text-sm overflow-y-auto max-h-[460px]"
+          ></div>
+        </div>
+      </section>
+
+      <!-- Tab 7: 本地素材库 -->
+      <section data-admin-panel="assets" class="hidden bento-card p-6 sm:p-8 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg text-ink-900 dark:text-white">本地素材库（public/uploads/）</h2>
+            <p class="text-xs text-ink-500 dark:text-ink-300 mt-0.5">
+              上传的图片会直接保存到项目本地目录，打包发布后无需外链图床即可稳定访问
+            </p>
+          </div>
+          <label class="px-4 py-2.5 rounded-2xl bg-sakura-500 hover:bg-sakura-600 text-white text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer shadow transition-colors">
+            <Plus class="w-4 h-4" /> 上传本地图片
+            <input id="asset-upload-input" type="file" accept="image/*" multiple class="hidden" />
+          </label>
+        </div>
+
+        <div id="assets-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </section>
+
+      <!-- 全局素材库选图弹窗 -->
+      <div id="asset-picker-modal" role="dialog" aria-modal="true" aria-label="从素材库选择图片" class="hidden fixed inset-0 z-[75] bg-black/45 backdrop-blur-xs p-4 flex items-center justify-center">
+        <div id="asset-picker-dialog" class="glass rounded-3xl w-full max-w-3xl max-h-[82vh] flex flex-col overflow-hidden shadow-2xl">
+          <div class="px-5 py-4 border-b hairline flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base text-ink-900 dark:text-white">从素材库选择图片</h3>
+              <p class="text-xs text-ink-400 mt-0.5">点击任意图片即可填入或插入当前编辑位置，也可直接上传新图片</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="px-3 py-1.5 rounded-xl bg-sakura-500 hover:bg-sakura-600 text-white text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                <Upload class="w-3.5 h-3.5" /> 上传新图
+                <input id="asset-picker-upload" type="file" accept="image/*" multiple class="hidden" />
+              </label>
+              <button type="button" id="asset-picker-close" aria-label="关闭" class="p-1.5 rounded-full text-ink-400 hover:text-ink-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer">
+                <X class="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+          <div class="px-5 pt-3">
+            <input id="asset-picker-search" type="search" placeholder="筛选文件名…" class="admin-input text-xs" />
+          </div>
+          <div id="asset-picker-grid" class="p-5 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+        </div>
+      </div>
+    </div>
+  )}
+</BaseLayout>
+
+<style is:global>
+  .admin-label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    color: var(--color-ink-600);
+  }
+  .dark .admin-label {
+    color: var(--color-ink-200);
+  }
+  .admin-input {
+    width: 100%;
+    border-radius: 0.75rem;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.85rem;
+    color: var(--color-ink-900);
+    background: rgba(255, 255, 255, 0.76);
+    border: 1px solid var(--line);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .dark .admin-input {
+    color: var(--color-ink-100);
+    background: rgba(14, 16, 28, 0.65);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+  .admin-input:focus {
+    border-color: var(--color-sakura-400);
+    box-shadow: 0 0 0 3px rgba(217, 96, 127, 0.22);
+  }
+  .admin-mini-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 0.65rem;
+    border-radius: 0.75rem;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    background-color: color-mix(in srgb, var(--card-bg) 72%, transparent);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .admin-mini-btn:hover {
+    background-color: var(--color-sakura-500);
+    border-color: var(--color-sakura-500);
+    color: #fff;
+  }
+</style>
+
+<script>
+  document.addEventListener('astro:page-load', async () => {
+    if (!document.getElementById('admin-root')) return;
+    const mod = await import('../admin/adminClient');
+    mod.initAdminConsole();
+  });
+</script>

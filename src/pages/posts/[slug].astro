@@ -1,0 +1,169 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageBanner from '../../components/PageBanner.astro';
+import GiscusComments from '../../components/GiscusComments.astro';
+import { getPublishedPosts, formatDate, readingStats } from '../../utils/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return posts.map((post, index) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      prevPost: posts[index + 1] ?? null,
+      nextPost: posts[index - 1] ?? null,
+    },
+  }));
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { Content, headings } = await render(post);
+const toc = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+const stats = readingStats(post.body);
+---
+
+<BaseLayout title={post.data.title} description={post.data.description}>
+  <div class="fixed top-0 left-0 right-0 z-[55] h-[2.5px] pointer-events-none" aria-hidden="true">
+    <div id="reading-progress" class="h-full w-0 bg-sakura-500 transition-[width] duration-75"></div>
+  </div>
+
+  <PageBanner slot="hero" size="post" title={post.data.title} image={post.data.cover}>
+    <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/85">
+      <time datetime={post.data.pubDate.toISOString()} class="font-mono tracking-wide">{formatDate(post.data.pubDate)}</time>
+      <span>{stats.count} 字 · 约 {stats.minutes} 分钟</span>
+      {post.data.tags.map((tag) => (
+        <a href={`/archives?tag=${encodeURIComponent(tag)}`} class="hover:text-white transition-colors">#{tag}</a>
+      ))}
+    </div>
+  </PageBanner>
+
+  <div class:list={['grid grid-cols-1 gap-8 items-start', toc.length > 0 && 'lg:grid-cols-[minmax(0,1fr)_230px]']}>
+    <article class="card px-6 py-8 sm:px-12 sm:py-12 min-w-0" style="--card-bg: var(--article-bg)">
+      {toc.length > 0 && (
+        <details class="lg:hidden mb-7 glass-pill rounded-2xl px-4 py-3 text-sm">
+          <summary class="cursor-pointer select-none text-ink-700 dark:text-ink-200">
+            文章目录（共 {toc.length} 节）
+          </summary>
+          <ul class="mt-3 space-y-1.5 border-l hairline pl-3">
+            {toc.map((h) => (
+              <li>
+                <a
+                  href={`#${h.slug}`}
+                  class:list={[
+                    'block py-0.5 text-ink-500 dark:text-ink-300 hover:text-sakura-500 transition-colors',
+                    h.depth === 3 && 'pl-3 text-xs',
+                  ]}
+                >
+                  {h.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      <div class="prose-anime">
+        <Content />
+      </div>
+
+      {(prevPost || nextPost) && (
+        <nav class="mt-14 pt-6 border-t hairline grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+          {prevPost ? (
+            <a href={`/posts/${prevPost.id}`} class="group block">
+              <span class="text-ink-400">上一篇</span>
+              <p class="mt-1 text-base text-ink-800 dark:text-ink-100 group-hover:text-sakura-500 transition-colors line-clamp-1">{prevPost.data.title}</p>
+            </a>
+          ) : <span></span>}
+          {nextPost && (
+            <a href={`/posts/${nextPost.id}`} class="group block sm:text-right">
+              <span class="text-ink-400">下一篇</span>
+              <p class="mt-1 text-base text-ink-800 dark:text-ink-100 group-hover:text-sakura-500 transition-colors line-clamp-1">{nextPost.data.title}</p>
+            </a>
+          )}
+        </nav>
+      )}
+
+      <GiscusComments />
+    </article>
+
+    {toc.length > 0 && (
+      <aside class="hidden lg:block sticky top-20">
+        <nav class="glass rounded-[14px] p-5" aria-label="目录">
+          <h2 class="section-label">目录</h2>
+          <ul id="toc" class="mt-4 space-y-1 text-sm border-l hairline">
+            {toc.map((h) => (
+              <li>
+                <a
+                  href={`#${h.slug}`}
+                  data-toc={h.slug}
+                  class:list={[
+                    'toc-link block py-1 -ml-px border-l-2 border-transparent text-ink-500 dark:text-ink-300 hover:text-sakura-500 transition-colors line-clamp-2',
+                    h.depth === 3 ? 'pl-7' : 'pl-4',
+                  ]}
+                >
+                  {h.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </aside>
+    )}
+  </div>
+</BaseLayout>
+
+<style is:global>
+  .toc-link.is-current {
+    color: var(--color-sakura-500);
+    border-left-color: var(--color-sakura-400);
+  }
+</style>
+
+<script>
+  function initPostPage() {
+    const progressEl = document.getElementById('reading-progress');
+    const articleEl = document.querySelector('article');
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc]'));
+    const targets = links
+      .map((a) => document.getElementById(a.dataset.toc || ''))
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    if (!progressEl && !links.length) return;
+
+    const setCurrent = (id: string) => {
+      links.forEach((a) => a.classList.toggle('is-current', a.dataset.toc === id));
+    };
+
+    let ticking = false;
+    const update = () => {
+      if (progressEl && articleEl) {
+        const rect = articleEl.getBoundingClientRect();
+        const total = Math.max(1, articleEl.offsetHeight - window.innerHeight * 0.55);
+        const passed = Math.max(0, -rect.top + window.innerHeight * 0.25);
+        const pct = Math.max(0, Math.min(100, (passed / total) * 100));
+        progressEl.style.width = `${pct.toFixed(1)}%`;
+      }
+      if (targets.length) {
+        // 视口上方 30% 处最近经过的标题即为当前章节
+        const line = window.innerHeight * 0.3;
+        let current = targets[0]?.id || '';
+        for (const el of targets) {
+          if (el.getBoundingClientRect().top - line <= 0) current = el.id;
+        }
+        setCurrent(current);
+      }
+      ticking = false;
+    };
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('astro:before-swap', () => window.removeEventListener('scroll', onScroll), { once: true });
+    update();
+  }
+  document.addEventListener('astro:page-load', initPostPage);
+</script>

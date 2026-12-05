@@ -1,0 +1,27 @@
+---
+import { siteConfig, brandParts } from '../site.config';
+import AmbientCanvas from './AmbientCanvas.astro';
+import { ChevronDown } from '@lucide/astro';
+---
+
+<section data-hero-banner class="relative z-10 h-[100svh] min-h-[520px] w-full overflow-hidden flex items-center justify-center">
+  <div class="absolute inset-0 bg-linear-to-b from-black/15 via-transparent to-black/35" aria-hidden="true"></div>
+  <AmbientCanvas />
+
+  <div class="relative text-center px-6 on-image rise">
+    <h1 class="text-5xl sm:text-7xl tracking-wider">
+      {brandParts.prefix}<span class="text-sakura-200">{brandParts.mid}</span>{brandParts.suffix}
+    </h1>
+    {siteConfig.motto && (
+      <p class="mt-5 text-lg sm:text-xl text-white/90 tracking-wide">{siteConfig.motto}</p>
+    )}
+  </div>
+
+  <a
+    href="#content"
+    aria-label="向下浏览"
+    class="absolute bottom-8 left-1/2 -translate-x-1/2 text-white/80 hover:text-white transition-colors nudge"
+  >
+    <ChevronDown class="w-7 h-7" />
+  </a>
+</section>

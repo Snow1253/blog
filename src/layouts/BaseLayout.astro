@@ -1,0 +1,323 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { siteConfig } from '../site.config';
+import 'lxgw-wenkai-screen-webfont/lxgwwenkaiscreen.css';
+import '../styles/global.css';
+import 'katex/dist/katex.min.css';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+import AmbientCanvas from '../components/AmbientCanvas.astro';
+import MusicDock from '../components/MusicDock.astro';
+import MascotWidget from '../components/MascotWidget.astro';
+import SearchModal from '../components/SearchModal.astro';
+import ThemeModal from '../components/ThemeModal.astro';
+import { ArrowUp, X } from '@lucide/astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = siteConfig.title,
+  description = siteConfig.description || siteConfig.bio,
+} = Astro.props;
+
+const pageTitle = title === siteConfig.title ? title : `${title} · ${siteConfig.title}`;
+const hasHero = Astro.slots.has('hero');
+const day = siteConfig.wallpaperDay;
+const night = siteConfig.wallpaperNight || day;
+const danmakuItems = siteConfig.danmaku.enabled ? siteConfig.danmaku.items.slice(0, 5) : [];
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <link rel="icon" href={siteConfig.favicon} />
+    <link rel="alternate" type="application/rss+xml" title={siteConfig.title} href="/rss.xml" />
+    {day && <link rel="preload" as="image" href={day} />}
+    <title>{pageTitle}</title>
+
+    <ClientRouter />
+
+    <script is:inline define:vars={{ defaultPalette: siteConfig.palette }}>
+      (() => {
+        const VALID_PALETTES = new Set(['sakura', 'lavender', 'sky', 'mint', 'amber']);
+        const resolveDark = (mode) =>
+          mode === 'dark' ? true : mode === 'light' ? false : window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+        const applyAll = () => {
+          const mode = localStorage.getItem('theme') || 'system';
+          document.documentElement.classList.toggle('dark', resolveDark(mode));
+
+          const savedPal = localStorage.getItem('palette');
+          const pal = VALID_PALETTES.has(savedPal) ? savedPal : VALID_PALETTES.has(defaultPalette) ? defaultPalette : 'sakura';
+          document.documentElement.dataset.palette = pal;
+
+          document.documentElement.classList.toggle('no-particles', localStorage.getItem('fx-particles') === 'off');
+          document.documentElement.classList.toggle('no-danmaku', localStorage.getItem('fx-danmaku') === 'off');
+        };
+
+        applyAll();
+
+        if (!window.__themeSettings) {
+          window.__themeSettings = {
+            defaultPalette,
+            getThemeMode: () => localStorage.getItem('theme') || 'system',
+            setThemeMode: (mode) => {
+              if (mode === 'system') localStorage.removeItem('theme');
+              else localStorage.setItem('theme', mode);
+              applyAll();
+              window.dispatchEvent(new CustomEvent('theme-settings-sync'));
+            },
+            getPalette: () => document.documentElement.dataset.palette || defaultPalette || 'sakura',
+            setPalette: (pal) => {
+              const next = VALID_PALETTES.has(pal) ? pal : 'sakura';
+              localStorage.setItem('palette', next);
+              applyAll();
+              window.dispatchEvent(new CustomEvent('theme-settings-sync'));
+            },
+            getFx: () => ({
+              particles: localStorage.getItem('fx-particles') !== 'off',
+              danmaku: localStorage.getItem('fx-danmaku') !== 'off',
+            }),
+            setFx: (key, on) => {
+              localStorage.setItem(key === 'particles' ? 'fx-particles' : 'fx-danmaku', on ? 'on' : 'off');
+              applyAll();
+              window.dispatchEvent(new CustomEvent('theme-fx-change'));
+              window.dispatchEvent(new CustomEvent('theme-settings-sync'));
+            },
+            reset: () => {
+              localStorage.removeItem('theme');
+              localStorage.removeItem('palette');
+              localStorage.removeItem('fx-particles');
+              localStorage.removeItem('fx-danmaku');
+              applyAll();
+              window.dispatchEvent(new CustomEvent('theme-fx-change'));
+              window.dispatchEvent(new CustomEvent('theme-settings-sync'));
+            },
+          };
+
+          window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+            if (!localStorage.getItem('theme')) applyAll();
+          });
+        }
+
+        document.addEventListener('astro:after-swap', applyAll);
+      })();
+    </script>
+  </head>
+
+  <body class="relative min-h-screen flex flex-col overflow-x-hidden">
+    <!-- 固定壁纸层 -->
+    <div class="wallpaper fixed inset-0 z-0 pointer-events-none select-none" aria-hidden="true" transition:persist="wallpaper">
+      {day && (
+        <div class="absolute inset-0 bg-cover bg-center transition-opacity duration-700 dark:opacity-0" style={`background-image:url('${day}')`}></div>
+      )}
+      {night && (
+        <div class="absolute inset-0 bg-cover bg-center transition-opacity duration-700 opacity-0 dark:opacity-100" style={`background-image:url('${night}')`}></div>
+      )}
+      <div class="absolute inset-0 bg-[#080a16]/0 dark:bg-[#080a16]/35 transition-colors duration-700"></div>
+    </div>
+
+    <!-- 轻量单画布樱花 / 流萤 -->
+    <AmbientCanvas />
+
+    <!-- 轻量硬件加速顶部弹幕（最多 5 条） -->
+    {danmakuItems.length > 0 && (
+      <div
+        data-danmaku-layer
+        aria-hidden="true"
+        transition:persist="danmaku"
+        class="hidden md:block fixed top-18 left-0 right-0 h-24 pointer-events-none z-[2] overflow-hidden"
+      >
+        {danmakuItems.map((text, idx) => (
+          <span
+            class="danmaku-item absolute whitespace-nowrap text-xs sm:text-sm text-ink-700/40 dark:text-white/25 tracking-wider select-none"
+            style={`top: ${10 + (idx % 3) * 30}%; --duration: ${22 + (idx % 3) * 5}s; --delay: ${-idx * 4.5}s;`}
+          >
+            {text}
+          </span>
+        ))}
+      </div>
+    )}
+
+    <Navbar overlay={hasHero} />
+
+    {hasHero && <slot name="hero" />}
+
+    <div class:list={['relative z-10 flex-1 flex flex-col', hasHero ? 'surface' : 'surface-flat pt-22 sm:pt-24']}>
+      <main class:list={['flex-1 w-[92%] max-w-6xl mx-auto', hasHero ? 'pt-6 sm:pt-8' : 'pt-2']}>
+        <slot />
+      </main>
+      <Footer />
+    </div>
+
+    <SearchModal />
+    <ThemeModal />
+    <MusicDock />
+    <MascotWidget />
+
+    <div
+      id="global-toast"
+      class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 translate-y-2 transition-all duration-200 card px-4 py-2 !rounded-full text-sm text-ink-800 dark:text-ink-100"
+    ></div>
+
+    <!-- 全局回到顶部按钮 -->
+    <button
+      type="button"
+      id="back-to-top-btn"
+      aria-label="回到顶部"
+      title="回到顶部"
+      class="fixed bottom-5 right-18 z-40 w-11 h-11 rounded-full glass shadow-md flex items-center justify-center text-ink-600 dark:text-ink-200 hover:text-sakura-500 hover:scale-105 opacity-0 pointer-events-none translate-y-2 transition-all duration-200 cursor-pointer"
+    >
+      <ArrowUp class="w-4 h-4" />
+    </button>
+
+    <!-- 全局图片灯箱（文章插图 / 关于页 / 碎碎念） -->
+    <div
+      id="global-img-lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-label="图片预览"
+      class="hidden fixed inset-0 z-[80] bg-black/80 backdrop-blur-xs p-4 sm:p-8 flex flex-col items-center justify-center gap-3"
+    >
+      <button
+        type="button"
+        id="global-lightbox-close"
+        aria-label="关闭大图"
+        class="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/50 text-white hover:bg-sakura-500 flex items-center justify-center cursor-pointer transition-colors"
+      >
+        <X class="w-5 h-5" />
+      </button>
+      <img id="global-lightbox-img" src="" alt="" class="max-h-[82vh] max-w-[92vw] object-contain rounded-2xl shadow-2xl" />
+      <p id="global-lightbox-caption" class="text-xs sm:text-sm text-white/85 text-center max-w-xl empty:hidden"></p>
+    </div>
+
+    <script is:inline>
+      (() => {
+        if (window.__baseBound) return;
+        window.__baseBound = true;
+
+        window.showToast = (message) => {
+          const el = document.getElementById('global-toast');
+          if (!el) return;
+          el.textContent = message;
+          el.classList.remove('opacity-0', 'translate-y-2');
+          clearTimeout(window.__toastTimer);
+          window.__toastTimer = setTimeout(() => el.classList.add('opacity-0', 'translate-y-2'), 2200);
+        };
+
+        const closeGlobalLightbox = () => {
+          document.getElementById('global-img-lightbox')?.classList.add('hidden');
+        };
+
+        const openGlobalLightbox = (src, alt) => {
+          const box = document.getElementById('global-img-lightbox');
+          const img = document.getElementById('global-lightbox-img');
+          const cap = document.getElementById('global-lightbox-caption');
+          if (!box || !(img instanceof HTMLImageElement) || !src) return;
+          img.src = src;
+          img.alt = alt || '';
+          if (cap) cap.textContent = alt || '';
+          box.classList.remove('hidden');
+        };
+
+        const updateBackTop = () => {
+          const btn = document.getElementById('back-to-top-btn');
+          if (!btn) return;
+          const show = window.scrollY > 360;
+          btn.classList.toggle('opacity-0', !show);
+          btn.classList.toggle('pointer-events-none', !show);
+          btn.classList.toggle('translate-y-2', !show);
+        };
+
+        const enhanceCodeBlocks = () => {
+          document.querySelectorAll('.prose-anime pre').forEach((pre) => {
+            if (pre.querySelector('.code-copy-btn')) return;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'code-copy-btn';
+            btn.textContent = '复制';
+            btn.setAttribute('aria-label', '复制代码');
+            btn.addEventListener('click', async () => {
+              const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+              try {
+                await navigator.clipboard?.writeText(code);
+                btn.textContent = '已复制';
+                window.showToast?.('已复制代码');
+                setTimeout(() => {
+                  btn.textContent = '复制';
+                }, 1500);
+              } catch {
+                window.showToast?.('复制失败');
+              }
+            });
+            pre.appendChild(btn);
+          });
+        };
+
+        window.addEventListener('scroll', updateBackTop, { passive: true });
+        document.addEventListener('astro:page-load', () => {
+          updateBackTop();
+          enhanceCodeBlocks();
+        });
+        enhanceCodeBlocks();
+        document.addEventListener('astro:before-swap', closeGlobalLightbox);
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') closeGlobalLightbox();
+        });
+
+        document.addEventListener('click', (e) => {
+          const target = e.target;
+          if (!(target instanceof Element)) return;
+
+          if (target.closest('#back-to-top-btn')) {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          if (target.closest('#global-lightbox-close') || target.id === 'global-img-lightbox') {
+            closeGlobalLightbox();
+            return;
+          }
+          const momentImgBtn = target.closest('[data-lightbox-img]');
+          if (momentImgBtn) {
+            const src = momentImgBtn.getAttribute('data-lightbox-img') || '';
+            const alt = momentImgBtn.getAttribute('data-lightbox-alt') || '';
+            openGlobalLightbox(src, alt);
+            return;
+          }
+          if (target instanceof HTMLImageElement && target.closest('.prose-anime') && !target.closest('a')) {
+            openGlobalLightbox(target.currentSrc || target.src, target.alt);
+            return;
+          }
+
+          const themeBtn = target.closest('[data-theme-toggle]');
+          if (themeBtn) {
+            const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+            window.__themeSettings?.setThemeMode(next);
+            return;
+          }
+          const copyBtn = target.closest('[data-copy]');
+          if (copyBtn) {
+            navigator.clipboard?.writeText(copyBtn.dataset.copy || '');
+            window.showToast(copyBtn.dataset.copyMsg || '已复制');
+          }
+        });
+      })();
+    </script>
+
+    <style>
+      .wallpaper {
+        background: var(--wallpaper-light, linear-gradient(165deg, #f4dbe4 0%, #e9e2f2 45%, #cddbee 100%));
+      }
+      :global(.dark) .wallpaper {
+        background: var(--wallpaper-dark, linear-gradient(165deg, #1a1d33 0%, #29213f 60%, #3a2a40 100%));
+      }
+    </style>
+  </body>
+</html>

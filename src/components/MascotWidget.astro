@@ -1,0 +1,90 @@
+---
+import { siteConfig } from '../site.config';
+
+const { enabled, name, image, quotes } = siteConfig.mascot;
+const fallbackQuotes = ['欢迎来到我的小窝', '按 Ctrl+K 可以全站搜索文章', '点击右上角图标可切换日夜模式'];
+const quoteList = quotes.length > 0 ? quotes : fallbackQuotes;
+---
+
+{enabled && (
+  <div id="mascot-widget" transition:persist="mascot-widget" class="hidden sm:block fixed bottom-5 left-5 z-40 select-none">
+    <div
+      id="mascot-bubble"
+      class="hidden mb-2.5 w-60 glass rounded-2xl p-3.5 shadow-xl text-xs sm:text-sm text-ink-800 dark:text-ink-100"
+    >
+      <div class="flex items-center justify-between gap-2 pb-1.5 mb-2 border-b hairline">
+        <span class="text-xs text-sakura-600 dark:text-sakura-300">{name || '小看板'}</span>
+        <button type="button" id="mascot-close" aria-label="收起" class="text-xs text-ink-400 hover:text-ink-700 dark:hover:text-white cursor-pointer">
+          关闭
+        </button>
+      </div>
+      <p id="mascot-quote" class="leading-relaxed text-xs sm:text-[0.82rem]">{quoteList[0]}</p>
+      <div class="mt-2.5 flex flex-wrap gap-1.5">
+        <button type="button" data-theme-modal-open class="glass-pill px-2 py-1 rounded-lg text-[11px] hover:bg-sakura-500 hover:text-white cursor-pointer transition-colors">
+          主题色调
+        </button>
+        <button type="button" data-theme-toggle class="glass-pill px-2 py-1 rounded-lg text-[11px] hover:bg-sakura-500 hover:text-white cursor-pointer transition-colors">
+          切换日夜
+        </button>
+        <a href="/moments" class="glass-pill px-2 py-1 rounded-lg text-[11px] hover:bg-sakura-500 hover:text-white transition-colors">
+          碎碎念
+        </a>
+        <button type="button" id="mascot-top" class="glass-pill px-2 py-1 rounded-lg text-[11px] hover:bg-sakura-500 hover:text-white cursor-pointer transition-colors">
+          回顶部
+        </button>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      id="mascot-btn"
+      aria-label={name || '看板娘'}
+      title={`点击与 ${name || '小看板'} 互动`}
+      class="group w-14 h-14 rounded-full glass p-1 shadow-lg cursor-pointer hover:scale-105 transition-transform"
+    >
+      <img
+        src={image || siteConfig.avatar}
+        alt={name || '看板娘'}
+        class="w-full h-full rounded-full object-cover"
+      />
+    </button>
+  </div>
+)}
+
+{enabled && (
+  <script define:vars={{ quoteList }}>
+    (() => {
+      const widget = document.getElementById('mascot-widget');
+      const btn = document.getElementById('mascot-btn');
+      const bubble = document.getElementById('mascot-bubble');
+      const quoteEl = document.getElementById('mascot-quote');
+      const closeBtn = document.getElementById('mascot-close');
+      const topBtn = document.getElementById('mascot-top');
+      if (!widget || !btn || !bubble) return;
+      if (widget.dataset.bound === '1') return;
+      widget.dataset.bound = '1';
+
+      let lastIdx = -1;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = !bubble.classList.contains('hidden');
+        if (!isOpen && quoteEl && quoteList.length > 0) {
+          let next = Math.floor(Math.random() * quoteList.length);
+          if (quoteList.length > 1 && next === lastIdx) next = (next + 1) % quoteList.length;
+          lastIdx = next;
+          quoteEl.textContent = quoteList[next];
+        }
+        bubble.classList.toggle('hidden', isOpen);
+      });
+
+      closeBtn?.addEventListener('click', () => bubble.classList.add('hidden'));
+      topBtn?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+      document.addEventListener('click', (e) => {
+        if (!bubble.classList.contains('hidden') && e.target instanceof Node && !widget.contains(e.target)) {
+          bubble.classList.add('hidden');
+        }
+      });
+    })();
+  </script>
+)}

@@ -1,0 +1,200 @@
+---
+import { brandParts } from '../site.config';
+import { Sun, Moon, Search, Menu, X, SlidersHorizontal, Palette } from '@lucide/astro';
+
+interface Props {
+  overlay?: boolean;
+}
+
+const { overlay = false } = Astro.props;
+const isDev = import.meta.env.DEV;
+const pathname = Astro.url.pathname.replace(/\/$/, '') || '/';
+const navItems = [
+  { label: '首页', href: '/' },
+  { label: '项目', href: '/projects' },
+  { label: '归档', href: '/archives' },
+  { label: '照片墙', href: '/photowall' },
+  { label: '音乐', href: '/music' },
+  { label: '碎碎念', href: '/moments' },
+  { label: '友链', href: '/friends' },
+  { label: '关于', href: '/about' },
+];
+const isActive = (href: string) =>
+  href === '/' ? pathname === '/' : pathname.startsWith(href) || (href === '/archives' && pathname.startsWith('/posts'));
+---
+
+<header
+  id="site-navbar"
+  data-overlay={overlay ? 'true' : 'false'}
+  data-solid={overlay ? 'false' : 'true'}
+  class="nav fixed top-0 inset-x-0 z-50"
+>
+  <div class="nav-bg absolute inset-0 glass !border-x-0 !border-t-0" aria-hidden="true"></div>
+  <nav class="relative w-[92%] max-w-6xl mx-auto h-16 flex items-center justify-between gap-4">
+    <a href="/" class="nav-text text-lg sm:text-xl tracking-wide shrink-0">
+      {brandParts.prefix}<span class="text-sakura-500 dark:text-sakura-300 mx-px">{brandParts.mid}</span>{brandParts.suffix}
+    </a>
+
+    <div class="flex items-center gap-1 sm:gap-2">
+      <ul class="hidden lg:flex items-center gap-1 mr-2">
+        {navItems.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              class:list={[
+                'nav-link nav-text relative px-3 py-2 text-[0.94rem]',
+                { 'is-active text-sakura-600 dark:text-sakura-300': isActive(item.href) },
+              ]}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      {isDev && (
+        <a href="/admin" title="本地控制台" aria-label="本地控制台" class="nav-icon nav-text inline-flex">
+          <SlidersHorizontal class="w-[18px] h-[18px]" />
+        </a>
+      )}
+      <button type="button" data-search-open title="搜索 (Ctrl+K)" aria-label="搜索" class="nav-icon nav-text inline-flex">
+        <Search class="w-[18px] h-[18px]" />
+      </button>
+      <button type="button" data-theme-modal-open title="主题设置" aria-label="主题设置" class="nav-icon nav-text inline-flex">
+        <Palette class="w-[18px] h-[18px]" />
+      </button>
+      <button type="button" data-theme-toggle title="切换日夜" aria-label="切换日夜" class="nav-icon nav-text inline-flex">
+        <Sun class="w-[18px] h-[18px] hidden dark:block" />
+        <Moon class="w-[18px] h-[18px] dark:hidden" />
+      </button>
+      <button type="button" id="mobile-menu-btn" aria-label="菜单" aria-expanded="false" class="nav-icon nav-text inline-flex lg:hidden">
+        <Menu class="w-5 h-5 menu-open" />
+        <X class="w-5 h-5 menu-close hidden" />
+      </button>
+    </div>
+  </nav>
+
+  <div id="mobile-menu-panel" class="hidden lg:hidden relative glass !border-x-0 !border-t-0">
+    <ul class="w-[92%] mx-auto py-2 grid grid-cols-2 gap-1">
+      {navItems.map((item) => (
+        <li>
+          <a
+            href={item.href}
+            class:list={[
+              'block px-3 py-2.5 rounded-xl text-sm text-ink-700 dark:text-ink-100 hover:bg-sakura-500/10 transition-colors',
+              { '!text-sakura-500 bg-sakura-500/10': isActive(item.href) },
+            ]}
+          >
+            {item.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</header>
+
+<style>
+  .nav {
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav[data-hidden='true'] {
+    transform: translateY(-100%);
+  }
+  .nav-bg {
+    opacity: 1;
+    transition: opacity 0.3s ease;
+  }
+  .nav[data-solid='false'] .nav-bg {
+    opacity: 0;
+  }
+  .nav-text {
+    color: var(--color-ink-800);
+  }
+  :global(html.dark) .nav-text {
+    color: var(--color-ink-100);
+  }
+  .nav[data-solid='false'] .nav-text {
+    color: #fff;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.28);
+  }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 1px;
+    width: 5px;
+    height: 5px;
+    border-radius: 9999px;
+    background: var(--color-sakura-400);
+    transform: translateX(-50%) scale(0);
+    transition: transform 0.2s ease;
+  }
+  .nav-link:hover::after,
+  .nav-link.is-active::after {
+    transform: translateX(-50%) scale(1);
+  }
+  .nav-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 9999px;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+  .nav-icon:hover {
+    background: rgba(127, 127, 127, 0.14);
+  }
+</style>
+
+<script>
+  function initNavbar() {
+    const header = document.getElementById('site-navbar');
+    if (!header) return;
+    const overlay = header.dataset.overlay === 'true';
+    const menuBtn = document.getElementById('mobile-menu-btn');
+    const panel = document.getElementById('mobile-menu-panel');
+
+    const setMenu = (open: boolean) => {
+      panel?.classList.toggle('hidden', !open);
+      menuBtn?.setAttribute('aria-expanded', String(open));
+      menuBtn?.querySelector('.menu-open')?.classList.toggle('hidden', open);
+      menuBtn?.querySelector('.menu-close')?.classList.toggle('hidden', !open);
+      if (open) header.dataset.solid = 'true';
+      else update();
+    };
+    if (menuBtn) menuBtn.onclick = () => setMenu(panel?.classList.contains('hidden') ?? false);
+
+    let lastY = window.scrollY;
+    let ticking = false;
+    function update() {
+      const y = window.scrollY;
+      const heroEl = document.querySelector<HTMLElement>('[data-hero-banner]');
+      const threshold = overlay
+        ? Math.max(40, Math.min((heroEl?.offsetHeight ?? window.innerHeight) - 100, window.innerHeight * 0.45))
+        : 8;
+      if (panel && !panel.classList.contains('hidden')) {
+        header!.dataset.solid = 'true';
+      } else {
+        header!.dataset.solid = String(y > threshold || !overlay);
+      }
+      header!.dataset.hidden = String(y > lastY && y > 160 && panel?.classList.contains('hidden') !== false);
+      lastY = y;
+      ticking = false;
+    }
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    };
+
+    const w = window as any;
+    if (w.__navScroll) window.removeEventListener('scroll', w.__navScroll);
+    w.__navScroll = onScroll;
+    window.addEventListener('scroll', onScroll, { passive: true });
+    update();
+  }
+
+  document.addEventListener('astro:page-load', initNavbar);
+</script>

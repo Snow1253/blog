@@ -1,0 +1,528 @@
+---
+import { siteConfig } from '../site.config';
+import { Play, Pause, SkipBack, SkipForward, Music } from '@lucide/astro';
+import VolumeControl from './VolumeControl.astro';
+
+const tracks = siteConfig.music.enabled ? siteConfig.music.tracks : [];
+const playlistId = siteConfig.music.enabled ? (siteConfig.music.neteasePlaylistId || '') : '';
+const metingApi = siteConfig.music.enabled ? (siteConfig.music.metingApi || '') : '';
+const active = siteConfig.music.enabled && (tracks.length > 0 || Boolean(playlistId.trim()));
+---
+
+{active && (
+  <div id="music-dock" transition:persist="music-dock" class="fixed bottom-5 right-5 z-40 flex flex-col items-end">
+    <div id="music-popover" class="hidden w-68 glass rounded-2xl p-3.5 mb-2 shadow-lg">
+      <div class="min-w-0">
+        <p id="music-title" class="text-xs sm:text-sm text-ink-900 dark:text-white truncate">{tracks[0]?.title || '加载歌单中…'}</p>
+        <p id="music-artist" class="text-xs text-ink-400 truncate mt-0.5">{tracks[0]?.artist || ''}</p>
+        <p id="music-lyric" class="text-[11px] text-sakura-600 dark:text-sakura-300 truncate mt-1 min-h-[16px]"></p>
+      </div>
+      <div class="mt-2.5 flex items-center justify-center gap-2">
+        <button
+          type="button"
+          id="music-prev"
+          aria-label="上一首"
+          class="p-1.5 rounded-full text-ink-600 dark:text-ink-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+        >
+          <SkipBack class="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          id="music-toggle"
+          aria-label="播放或暂停"
+          class="p-2 rounded-full bg-sakura-500 text-white hover:bg-sakura-600 transition-colors cursor-pointer"
+        >
+          <Play class="w-4 h-4" id="music-icon-play" />
+          <Pause class="w-4 h-4 hidden" id="music-icon-pause" />
+        </button>
+        <button
+          type="button"
+          id="music-next"
+          aria-label="下一首"
+          class="p-1.5 rounded-full text-ink-600 dark:text-ink-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+        >
+          <SkipForward class="w-4 h-4" />
+        </button>
+      </div>
+      <VolumeControl class="mt-2.5 pt-2 border-t hairline" />
+    </div>
+
+    <button
+      type="button"
+      id="music-fab"
+      aria-label="打开音乐播放器"
+      aria-expanded="false"
+      class="w-11 h-11 rounded-full glass shadow-md flex items-center justify-center overflow-hidden cursor-pointer transition-all hover:scale-105"
+    >
+      <img
+        id="music-cover"
+        src={tracks[0]?.cover || ''}
+        alt=""
+        class:list={['w-full h-full object-cover', !tracks[0]?.cover && 'hidden']}
+      />
+      <Music id="music-cover-icon" class:list={['w-4 h-4 text-sakura-500', tracks[0]?.cover && 'hidden']} />
+    </button>
+
+    <audio id="music-audio" preload="none"></audio>
+  </div>
+)}
+
+{active && (
+  <script define:vars={{ initialTracks: tracks, rawPlaylistId: playlistId, customMetingApi: metingApi }}>
+    (() => {
+      const dock = document.getElementById('music-dock');
+      const popover = document.getElementById('music-popover');
+      const fab = document.getElementById('music-fab');
+      const audio = document.getElementById('music-audio');
+      const titleEl = document.getElementById('music-title');
+      const artistEl = document.getElementById('music-artist');
+      const lyricEl = document.getElementById('music-lyric');
+      const coverEl = document.getElementById('music-cover');
+      const coverIcon = document.getElementById('music-cover-icon');
+      const toggleBtn = document.getElementById('music-toggle');
+      const prevBtn = document.getElementById('music-prev');
+      const nextBtn = document.getElementById('music-next');
+      const playIcon = document.getElementById('music-icon-play');
+      const pauseIcon = document.getElementById('music-icon-pause');
+      if (!dock || !(audio instanceof HTMLAudioElement)) return;
+      if (dock.dataset.bound === '1') return;
+      dock.dataset.bound = '1';
+
+      const VOLUME_KEY = 'music-volume';
+      const MUTED_KEY = 'music-muted';
+      const clampVolume = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.8);
+
+      let savedVolume = 0.8;
+      let savedMuted = false;
+      try {
+        const rawVol = localStorage.getItem(VOLUME_KEY);
+        if (rawVol !== null) savedVolume = clampVolume(Number(rawVol));
+        savedMuted = localStorage.getItem(MUTED_KEY) === '1';
+      } catch {
+        // ignore storage errors
+      }
+      let lastNonZeroVolume = savedVolume > 0 ? savedVolume : 0.8;
+      audio.volume = savedVolume;
+      audio.muted = savedMuted;
+
+      const persistVolumeState = () => {
+        try {
+          localStorage.setItem(VOLUME_KEY, String(audio.volume));
+          localStorage.setItem(MUTED_KEY, audio.muted ? '1' : '0');
+        } catch {
+          // ignore storage errors
+        }
+      };
+
+      const getVolumeState = () => {
+        const muted = audio.muted || audio.volume === 0;
+        return {
+          volume: audio.volume,
+          muted,
+          effectiveVolume: muted ? 0 : audio.volume,
+        };
+      };
+
+      const syncVolumeControls = () => {
+        const { effectiveVolume, muted } = getVolumeState();
+        const pct = Math.round(effectiveVolume * 100);
+        const level = muted || pct === 0 ? 'muted' : pct <= 50 ? 'low' : 'high';
+        document.querySelectorAll('[data-volume-control]').forEach((box) => {
+          const slider = box.querySelector('[data-volume-slider]');
+          const pctEl = box.querySelector('[data-volume-pct]');
+          const muteBtn = box.querySelector('[data-volume-mute]');
+          if (slider instanceof HTMLInputElement && slider.value !== String(pct)) {
+            slider.value = String(pct);
+          }
+          if (pctEl) pctEl.textContent = `${pct}%`;
+          if (muteBtn) {
+            muteBtn.setAttribute('aria-pressed', String(muted));
+            muteBtn.setAttribute('aria-label', muted ? '取消静音' : '静音');
+          }
+          box.querySelectorAll('[data-volume-icon]').forEach((icon) => {
+            icon.classList.toggle('hidden', icon.getAttribute('data-volume-icon') !== level);
+          });
+        });
+      };
+
+      const bindVolumeControls = () => {
+        document.querySelectorAll('[data-volume-control]').forEach((box) => {
+          if (!(box instanceof HTMLElement) || box.dataset.bound === '1') return;
+          box.dataset.bound = '1';
+          const muteBtn = box.querySelector('[data-volume-mute]');
+          const slider = box.querySelector('[data-volume-slider]');
+          muteBtn?.addEventListener('click', () => window.__musicPlayer?.toggleMute());
+          slider?.addEventListener('input', (e) => {
+            const target = e.target;
+            if (target instanceof HTMLInputElement) {
+              window.__musicPlayer?.setVolume(Number(target.value) / 100);
+            }
+          });
+        });
+        syncVolumeControls();
+      };
+
+      const DEFAULT_METINGS = [
+        'https://api.injahow.cn/meting/?server=:server&type=:type&id=:id',
+        'https://api.i-meto.com/meting/api?server=:server&type=:type&id=:id',
+      ];
+
+      const buildMetingUrl = (tpl, type, id) => {
+        const t = String(tpl || '').trim();
+        if (!t) return '';
+        if (t.includes(':type') || t.includes(':id')) {
+          return t.replace(':server', 'netease').replace(':type', type).replace(':id', id);
+        }
+        const sep = t.includes('?') ? '&' : '?';
+        return `${t}${sep}server=netease&type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`;
+      };
+
+      const metingCandidates = () =>
+        [customMetingApi, ...DEFAULT_METINGS].map((s) => String(s || '').trim()).filter(Boolean);
+
+      const extractSongId = (src) => {
+        const s = String(src || '').trim();
+        if (!s) return null;
+        if (/^\d{4,}$/.test(s)) return s;
+        if (/music\.163\.com/i.test(s) && !/outer\/url/i.test(s)) {
+          const m = s.match(/(?:[?&]id=|song\/)(\d+)/i);
+          return m ? m[1] : null;
+        }
+        const outer = s.match(/outer\/url\?id=(\d+)/i);
+        return outer ? outer[1] : null;
+      };
+
+      const extractPlaylistId = (raw) => {
+        const s = String(raw || '').trim();
+        if (!s) return '';
+        const m = s.match(/playlist(?:\?[^#]*\bid=|\/)(\d+)/i) || s.match(/^\d+$/) || s.match(/[?&]id=(\d+)/i);
+        return m ? (m[1] || m[0]) : '';
+      };
+
+      const primaryApi = metingCandidates()[0];
+
+      const normalizeTrack = (item) => {
+        const songId = item.neteaseId || extractSongId(item.src || item.url);
+        let src = String(item.src || item.url || '').trim();
+        if (songId && (!src || (/music\.163\.com/i.test(src) && !/outer\/url/i.test(src)))) {
+          src = buildMetingUrl(primaryApi, 'url', songId);
+        }
+        return {
+          title: item.title || item.name || '未知曲目',
+          artist: item.artist || item.author || '未知歌手',
+          cover: item.cover || item.pic || '',
+          src,
+          lrc: item.lrc || (songId ? buildMetingUrl(primaryApi, 'lrc', songId) : ''),
+          neteaseId: songId || '',
+        };
+      };
+
+      let list = (initialTracks || []).map(normalizeTrack);
+      let idx = 0;
+      let loadingPlaylist = false;
+      let errorStreak = 0;
+      let parsedLrc = [];
+      let lrcTrackKey = '';
+      const lrcCache = new Map();
+
+      const parseLrc = (raw) => {
+        const lines = [];
+        for (const line of String(raw || '').split('\n')) {
+          const m = line.match(/^\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\](.*)$/);
+          if (!m) continue;
+          const min = Number(m[1]);
+          const sec = Number(m[2]);
+          const ms = m[3] ? Number(m[3].padEnd(3, '0')) : 0;
+          const text = m[4].trim();
+          if (text) lines.push({ time: min * 60 + sec + ms / 1000, text });
+        }
+        return lines.sort((a, b) => a.time - b.time);
+      };
+
+      const ensureLrc = async (track) => {
+        if (!track || !track.lrc) {
+          parsedLrc = [];
+          return;
+        }
+        const key = `${track.src}|${track.title}`;
+        lrcTrackKey = key;
+        if (lrcCache.has(key)) {
+          parsedLrc = lrcCache.get(key);
+          return;
+        }
+        let raw = track.lrc;
+        if (/^https?:\/\//i.test(raw)) {
+          try {
+            const res = await fetch(raw, { signal: AbortSignal.timeout(5000) });
+            raw = res.ok ? await res.text() : '';
+          } catch {
+            raw = '';
+          }
+        }
+        if (lrcTrackKey !== key) return;
+        const lines = parseLrc(raw);
+        lrcCache.set(key, lines);
+        parsedLrc = lines;
+      };
+
+      const getCurrentLyric = () => {
+        if (!parsedLrc.length) return '';
+        const t = audio.currentTime || 0;
+        let current = '';
+        for (const line of parsedLrc) {
+          if (line.time <= t + 0.2) current = line.text;
+          else break;
+        }
+        return current;
+      };
+
+      const fetchMetaIfNeeded = async (track) => {
+        if (!track || !track.neteaseId || track.cover) return;
+        for (const tpl of metingCandidates()) {
+          try {
+            const res = await fetch(buildMetingUrl(tpl, 'song', track.neteaseId), { signal: AbortSignal.timeout(5000) });
+            if (!res.ok) continue;
+            const json = await res.json();
+            const item = Array.isArray(json) ? json[0] : null;
+            if (item) {
+              if (!track.cover && item.pic) track.cover = item.pic;
+              if ((!track.title || track.title === '未知曲目') && (item.name || item.title)) track.title = item.name || item.title;
+              if ((!track.artist || track.artist === '未知歌手') && (item.artist || item.author)) track.artist = item.artist || item.author;
+              if (!track.lrc && item.lrc) track.lrc = item.lrc;
+              syncTrackUi();
+              emit();
+              break;
+            }
+          } catch {
+            // 尝试下一个镜像
+          }
+        }
+      };
+
+      const emit = () => {
+        const currentLyric = getCurrentLyric();
+        const volState = getVolumeState();
+        if (lyricEl) lyricEl.textContent = !audio.paused && currentLyric ? currentLyric : '';
+        window.dispatchEvent(
+          new CustomEvent('music-state', {
+            detail: {
+              idx,
+              track: list[idx] || null,
+              tracks: list,
+              loading: loadingPlaylist,
+              playing: !audio.paused,
+              currentTime: audio.currentTime || 0,
+              duration: audio.duration || 0,
+              currentLyric,
+              volume: volState.volume,
+              muted: volState.muted,
+            },
+          })
+        );
+      };
+
+      const syncTrackUi = () => {
+        const t = list[idx];
+        if (!t) return;
+        if (titleEl) titleEl.textContent = t.title;
+        if (artistEl) artistEl.textContent = t.artist;
+        if (coverEl instanceof HTMLImageElement) {
+          if (t.cover) {
+            coverEl.src = t.cover;
+            coverEl.classList.remove('hidden');
+            coverIcon?.classList.add('hidden');
+          } else {
+            coverEl.classList.add('hidden');
+            coverIcon?.classList.remove('hidden');
+          }
+        }
+      };
+
+      const syncPlayState = () => {
+        const playing = !audio.paused;
+        playIcon?.classList.toggle('hidden', playing);
+        pauseIcon?.classList.toggle('hidden', !playing);
+        fab?.classList.toggle('ring-2', playing);
+        fab?.classList.toggle('ring-sakura-400', playing);
+        coverEl?.classList.toggle('animate-[spin-slow_14s_linear_infinite]', playing);
+        coverIcon?.classList.toggle('animate-[spin-slow_14s_linear_infinite]', playing);
+        emit();
+      };
+
+      const loadTrack = (i) => {
+        if (!list.length) return;
+        idx = (i + list.length) % list.length;
+        const t = list[idx];
+        audio.src = t.src;
+        parsedLrc = [];
+        syncTrackUi();
+        fetchMetaIfNeeded(t);
+        ensureLrc(t);
+        emit();
+      };
+
+      const loadNeteasePlaylist = async () => {
+        const pid = extractPlaylistId(rawPlaylistId);
+        if (!pid) return;
+        loadingPlaylist = true;
+        emit();
+
+        const cacheKey = `netease-pl:${pid}:${customMetingApi || ''}`;
+        let remoteTracks = null;
+        try {
+          const cached = sessionStorage.getItem(cacheKey);
+          if (cached) remoteTracks = JSON.parse(cached);
+        } catch {
+          // ignore
+        }
+
+        if (!remoteTracks) {
+          for (const tpl of metingCandidates()) {
+            try {
+              const res = await fetch(buildMetingUrl(tpl, 'playlist', pid), { signal: AbortSignal.timeout(8000) });
+              if (!res.ok) continue;
+              const arr = await res.json();
+              if (Array.isArray(arr) && arr.length > 0) {
+                remoteTracks = arr.map(normalizeTrack);
+                try {
+                  sessionStorage.setItem(cacheKey, JSON.stringify(remoteTracks));
+                } catch {
+                  // ignore quota
+                }
+                break;
+              }
+            } catch {
+              // try next mirror
+            }
+          }
+        }
+
+        loadingPlaylist = false;
+        if (Array.isArray(remoteTracks) && remoteTracks.length > 0) {
+          const hadNoTracks = list.length === 0;
+          list = [...list, ...remoteTracks];
+          if (hadNoTracks) loadTrack(0);
+        }
+        emit();
+      };
+
+      window.__musicPlayer = {
+        getState: () => {
+          const volState = getVolumeState();
+          return {
+            idx,
+            track: list[idx] || null,
+            tracks: list,
+            loading: loadingPlaylist,
+            playing: !audio.paused,
+            currentTime: audio.currentTime || 0,
+            duration: audio.duration || 0,
+            currentLyric: getCurrentLyric(),
+            volume: volState.volume,
+            muted: volState.muted,
+          };
+        },
+        playIndex: (i) => {
+          errorStreak = 0;
+          loadTrack(i);
+          audio.play().then(syncPlayState).catch(() => {});
+        },
+        toggle: () => {
+          if (!list.length) return;
+          errorStreak = 0;
+          if (audio.paused) audio.play().then(syncPlayState).catch(() => {});
+          else {
+            audio.pause();
+            syncPlayState();
+          }
+        },
+        prev: () => {
+          errorStreak = 0;
+          loadTrack(idx - 1);
+          audio.play().then(syncPlayState).catch(() => {});
+        },
+        next: () => {
+          errorStreak = 0;
+          loadTrack(idx + 1);
+          audio.play().then(syncPlayState).catch(() => {});
+        },
+        seek: (ratio) => {
+          if (audio.duration > 0) {
+            audio.currentTime = Math.max(0, Math.min(1, ratio)) * audio.duration;
+            emit();
+          }
+        },
+        setVolume: (v) => {
+          const next = clampVolume(Number(v));
+          if (next > 0) lastNonZeroVolume = next;
+          audio.volume = next;
+          audio.muted = next === 0;
+          persistVolumeState();
+          syncVolumeControls();
+          emit();
+        },
+        toggleMute: () => {
+          if (audio.muted || audio.volume === 0) {
+            audio.muted = false;
+            if (audio.volume === 0) audio.volume = lastNonZeroVolume || 0.8;
+          } else {
+            if (audio.volume > 0) lastNonZeroVolume = audio.volume;
+            audio.muted = true;
+          }
+          persistVolumeState();
+          syncVolumeControls();
+          emit();
+        },
+      };
+
+      bindVolumeControls();
+      document.addEventListener('astro:page-load', bindVolumeControls);
+
+      if (list.length > 0) loadTrack(0);
+      loadNeteasePlaylist();
+
+      fab?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isHidden = popover?.classList.toggle('hidden');
+        fab.setAttribute('aria-expanded', String(!isHidden));
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!popover || popover.classList.contains('hidden')) return;
+        if (e.target instanceof Node && !dock.contains(e.target)) {
+          popover.classList.add('hidden');
+          fab?.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      toggleBtn?.addEventListener('click', () => window.__musicPlayer.toggle());
+      prevBtn?.addEventListener('click', () => window.__musicPlayer.prev());
+      nextBtn?.addEventListener('click', () => window.__musicPlayer.next());
+      audio.addEventListener('ended', () => window.__musicPlayer.next());
+      audio.addEventListener('play', () => {
+        errorStreak = 0;
+        syncPlayState();
+      });
+      audio.addEventListener('pause', syncPlayState);
+      audio.addEventListener('timeupdate', emit);
+      audio.addEventListener('loadedmetadata', emit);
+      audio.addEventListener('volumechange', () => {
+        syncVolumeControls();
+        emit();
+      });
+      audio.addEventListener('error', () => {
+        const cur = list[idx];
+        if (audio.paused && !cur) return;
+        errorStreak++;
+        if (list.length > 1 && errorStreak < Math.min(list.length, 5)) {
+          window.showToast?.(`「${cur?.title || '当前曲目'}」无法播放，已跳过`);
+          loadTrack(idx + 1);
+          audio.play().then(syncPlayState).catch(() => {});
+        } else {
+          window.showToast?.('该曲目受限于 VIP 或无法直连播放');
+          syncPlayState();
+        }
+      });
+    })();
+  </script>
+)}

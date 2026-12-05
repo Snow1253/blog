@@ -1,0 +1,181 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import GiscusComments from '../components/GiscusComments.astro';
+import { siteConfig } from '../site.config';
+import { Music, Play, Pause, SkipBack, SkipForward } from '@lucide/astro';
+import VolumeControl from '../components/VolumeControl.astro';
+
+const isDev = import.meta.env.DEV;
+const tracks = siteConfig.music.enabled ? siteConfig.music.tracks : [];
+const hasPlaylist = Boolean(siteConfig.music.enabled && (tracks.length > 0 || siteConfig.music.neteasePlaylistId?.trim()));
+---
+
+<BaseLayout title="音乐" description="喜欢的歌单与音乐收藏">
+  <div class="max-w-3xl mx-auto space-y-6 rise">
+    <section class="bento-card p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <span class="section-label">Music</span>
+        <h1 class="mt-2 text-2xl sm:text-3xl text-ink-900 dark:text-white inline-flex items-center gap-2.5">
+          <Music class="w-6 h-6 text-sakura-500" />
+          音乐馆
+        </h1>
+        <p id="mp-count" class="mt-1 text-sm text-ink-500 dark:text-ink-300">
+          {tracks.length > 0 ? `共 ${tracks.length} 首曲目` : hasPlaylist ? '正在同步网易云歌单…' : '暂未配置曲目'}
+        </p>
+      </div>
+    </section>
+
+    {!hasPlaylist ? (
+      <div class="bento-card p-12 text-center text-ink-500 dark:text-ink-300 text-sm">
+        暂未配置歌单。{isDev && <a href="/admin" class="ml-1 link-accent">前往控制台导入网易云单曲或绑定歌单 ID</a>}
+      </div>
+    ) : (
+      <>
+        <section class="bento-card p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div class="flex items-center gap-4 min-w-0">
+            <div class="w-16 h-16 rounded-full bg-sakura-500/15 ring-2 ring-sakura-300/60 overflow-hidden shrink-0 flex items-center justify-center">
+              <img id="mp-cover" src={tracks[0]?.cover || ''} alt="" class:list={['w-full h-full object-cover', !tracks[0]?.cover && 'hidden']} />
+              <Music id="mp-cover-icon" class:list={['w-6 h-6 text-sakura-500', tracks[0]?.cover && 'hidden']} />
+            </div>
+            <div class="min-w-0">
+              <p id="mp-title" class="text-lg sm:text-xl text-ink-900 dark:text-white truncate">{tracks[0]?.title || '加载中…'}</p>
+              <p id="mp-artist" class="text-sm text-ink-500 dark:text-ink-300 truncate">{tracks[0]?.artist || ''}</p>
+              <p id="mp-lyric" class="text-xs text-sakura-600 dark:text-sakura-300 truncate mt-1 min-h-[16px]"></p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 shrink-0">
+            <div class="flex items-center gap-3">
+              <button type="button" id="mp-prev" aria-label="上一首" class="p-2 rounded-full glass-pill hover:text-sakura-500 cursor-pointer">
+                <SkipBack class="w-4 h-4" />
+              </button>
+              <button type="button" id="mp-toggle" aria-label="播放或暂停" class="w-11 h-11 rounded-full bg-sakura-500 hover:bg-sakura-600 text-white shadow flex items-center justify-center cursor-pointer transition-colors">
+                <Play class="w-5 h-5" id="mp-play-icon" />
+                <Pause class="w-5 h-5 hidden" id="mp-pause-icon" />
+              </button>
+              <button type="button" id="mp-next" aria-label="下一首" class="p-2 rounded-full glass-pill hover:text-sakura-500 cursor-pointer">
+                <SkipForward class="w-4 h-4" />
+              </button>
+            </div>
+            <VolumeControl class="glass-pill rounded-full px-3 py-1.5" sliderClass="w-20 sm:w-24" />
+          </div>
+        </section>
+
+        <section id="mp-track-list" class="bento-card p-4 sm:p-6 divide-y hairline">
+          {tracks.map((t, idx) => (
+            <button
+              type="button"
+              data-track-row={idx}
+              class="w-full py-3.5 px-3 rounded-xl flex items-center justify-between gap-4 text-left hover:bg-sakura-500/8 transition-colors cursor-pointer"
+            >
+              <div class="flex items-center gap-3.5 min-w-0">
+                <span class="font-mono text-xs text-ink-400 w-5">{String(idx + 1).padStart(2, '0')}</span>
+                <div class="min-w-0">
+                  <p class="text-sm sm:text-base text-ink-900 dark:text-white truncate">{t.title}</p>
+                  <p class="text-xs text-ink-500 dark:text-ink-300 truncate">{t.artist}</p>
+                </div>
+              </div>
+              <span class="track-badge hidden px-2.5 py-0.5 rounded-full text-xs bg-sakura-500 text-white shrink-0">播放中</span>
+            </button>
+          ))}
+        </section>
+      </>
+    )}
+
+    <GiscusComments boxed />
+  </div>
+</BaseLayout>
+
+<script>
+  function initMusicPage() {
+    if (!document.getElementById('mp-toggle')) return;
+    const w = window as any;
+
+    const escapeHtml = (str: string) =>
+      String(str).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] || ch));
+
+    let renderedCount = -1;
+
+    const renderList = (tracks: any[], activeIdx: number) => {
+      const box = document.getElementById('mp-track-list');
+      if (!box) return;
+      if (renderedCount !== tracks.length) {
+        renderedCount = tracks.length;
+        box.innerHTML = tracks.length
+          ? tracks
+              .map(
+                (t, idx) => `
+            <button type="button" data-track-row="${idx}" class="w-full py-3.5 px-3 rounded-xl flex items-center justify-between gap-4 text-left hover:bg-sakura-500/8 transition-colors cursor-pointer">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <span class="font-mono text-xs text-ink-400 w-5">${String(idx + 1).padStart(2, '0')}</span>
+                <div class="min-w-0">
+                  <p class="text-sm sm:text-base text-ink-900 dark:text-white truncate">${escapeHtml(t.title)}</p>
+                  <p class="text-xs text-ink-500 dark:text-ink-300 truncate">${escapeHtml(t.artist)}</p>
+                </div>
+              </div>
+              <span class="track-badge hidden px-2.5 py-0.5 rounded-full text-xs bg-sakura-500 text-white shrink-0">播放中</span>
+            </button>`
+              )
+              .join('')
+          : '<p class="py-6 text-center text-sm text-ink-400">正在同步网易云歌单…</p>';
+
+        box.querySelectorAll<HTMLButtonElement>('[data-track-row]').forEach((row) => {
+          row.onclick = () => w.__musicPlayer?.playIndex(Number(row.dataset.trackRow));
+        });
+      }
+
+      box.querySelectorAll<HTMLElement>('[data-track-row]').forEach((row) => {
+        const active = Number(row.dataset.trackRow) === activeIdx;
+        row.classList.toggle('bg-sakura-500/10', active);
+        row.querySelector('.track-badge')?.classList.toggle('hidden', !active);
+      });
+    };
+
+    const sync = (state: any) => {
+      if (!state) return;
+      const countEl = document.getElementById('mp-count');
+      if (countEl && Array.isArray(state.tracks)) {
+        countEl.textContent = state.loading
+          ? '正在同步网易云歌单…'
+          : `共 ${state.tracks.length} 首曲目`;
+      }
+      renderList(state.tracks || [], state.idx ?? 0);
+
+      if (!state.track) return;
+      const titleEl = document.getElementById('mp-title');
+      const artistEl = document.getElementById('mp-artist');
+      const lyricEl = document.getElementById('mp-lyric');
+      const coverEl = document.getElementById('mp-cover') as HTMLImageElement | null;
+      const iconEl = document.getElementById('mp-cover-icon');
+      const playEl = document.getElementById('mp-play-icon');
+      const pauseEl = document.getElementById('mp-pause-icon');
+      if (titleEl) titleEl.textContent = state.track.title;
+      if (artistEl) artistEl.textContent = state.track.artist;
+      if (lyricEl) lyricEl.textContent = state.playing && state.currentLyric ? state.currentLyric : '';
+      if (coverEl) {
+        if (state.track.cover) {
+          if (coverEl.getAttribute('src') !== state.track.cover) coverEl.src = state.track.cover;
+          coverEl.classList.remove('hidden');
+          iconEl?.classList.add('hidden');
+        } else {
+          coverEl.classList.add('hidden');
+          iconEl?.classList.remove('hidden');
+        }
+        coverEl.classList.toggle('animate-[spin-slow_14s_linear_infinite]', state.playing);
+      }
+      if (iconEl) iconEl.classList.toggle('animate-[spin-slow_14s_linear_infinite]', state.playing);
+      playEl?.classList.toggle('hidden', state.playing);
+      pauseEl?.classList.toggle('hidden', !state.playing);
+    };
+
+    document.getElementById('mp-toggle')?.addEventListener('click', () => w.__musicPlayer?.toggle());
+    document.getElementById('mp-prev')?.addEventListener('click', () => w.__musicPlayer?.prev());
+    document.getElementById('mp-next')?.addEventListener('click', () => w.__musicPlayer?.next());
+
+    if (w.__musicPlayer) sync(w.__musicPlayer.getState());
+    if (w.__mpHandler) window.removeEventListener('music-state', w.__mpHandler);
+    w.__mpHandler = (e: CustomEvent) => sync(e.detail);
+    window.addEventListener('music-state', w.__mpHandler);
+  }
+  document.addEventListener('astro:page-load', initMusicPage);
+</script>

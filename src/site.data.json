@@ -1,0 +1,96 @@
+{
+  "title": "☆Snowちゃんの小窝",
+  "navPrefix": "☆Snowちゃん",
+  "navSuffix": "の",
+  "navAfter": "小窝",
+  "motto": "",
+  "statusTag": "在校日常",
+  "description": "",
+  "author": "SnowRain",
+  "bio": "一个普通的大一新生",
+  "avatar": "/avatar.svg",
+  "favicon": "/avatar.svg",
+  "wallpaperDay": "/uploads/Tutorial_00002_-mx966d2h.png",
+  "wallpaperNight": "/uploads/艾玛-mx93xwvo.jpg",
+  "buildDate": "2026-12-04T22:00:00",
+  "palette": "sakura",
+  "enableParticles": true,
+  "signatureLines": [
+    "欢迎来到 SnowRain 的小窝",
+    "写点代码、记点日常"
+  ],
+  "danmaku": {
+    "enabled": true,
+    "items": [
+      "欢迎来到 SnowRain 的小站",
+      "今天也要保持好心情",
+      "记得多喝水，少熬夜",
+      "愿星光与好梦常伴"
+    ]
+  },
+  "mascot": {
+    "enabled": true,
+    "name": "小看板",
+    "image": "/avatar.svg",
+    "quotes": [
+      "欢迎来玩，点右上角可以切换日夜主题。",
+      "按 Ctrl + K 可以随时全站搜索文章。",
+      "去碎碎念或照片墙逛逛吧。"
+    ]
+  },
+  "social": {
+    "github": "https://github.com/Snow1253",
+    "bilibili": "",
+    "email": "",
+    "qq": "2723784989",
+    "wechat": ""
+  },
+  "music": {
+    "enabled": true,
+    "neteasePlaylistId": "",
+    "metingApi": "",
+    "tracks": [
+      {
+        "title": "夜の向日葵",
+        "artist": "松本文紀",
+        "src": "https://music.163.com/#/song?id=4937357",
+        "cover": ""
+      }
+    ]
+  },
+  "friends": [
+    {
+      "name": "银连の小站",
+      "url": "https://okutaabu.top",
+      "avatar": "/uploads/Image_1792824458147_465-mx9vq3f6.jpg",
+      "description": "很强的连连酱....",
+      "badge": "友邻"
+    }
+  ],
+  "photos": [
+    {
+      "id": "photo-mx9y8ta5",
+      "title": "艾玛",
+      "description": "",
+      "url": "/uploads/艾玛-mx9y8ta3.jpg",
+      "date": "2026-12-05",
+      "category": ""
+    },
+    {
+      "id": "photo-mx9y8t9f",
+      "title": "3101040_19",
+      "description": "",
+      "url": "/uploads/3101040_19-mx9y8t9d.jpg",
+      "date": "2026-12-05",
+      "category": ""
+    }
+  ],
+  "projects": [],
+  "researchStatus": "",
+  "giscus": {
+    "repo": "Snow1253/blog",
+    "repoId": "R_kgDOWHkHqg",
+    "category": "Announcements",
+    "categoryId": "DIC_kwDOWHkHqs4DMthM"
+  }
+}

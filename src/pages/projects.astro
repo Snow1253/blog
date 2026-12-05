@@ -1,0 +1,79 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import GiscusComments from '../components/GiscusComments.astro';
+import { siteConfig } from '../site.config';
+import { FolderGit2, ExternalLink } from '@lucide/astro';
+
+const isDev = import.meta.env.DEV;
+const projects = siteConfig.projects || [];
+---
+
+<BaseLayout title="项目" description="个人项目与作品集">
+  <div class="space-y-6 rise">
+    <section class="bento-card p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <span class="section-label">Projects</span>
+        <h1 class="mt-2 text-2xl sm:text-3xl text-ink-900 dark:text-white inline-flex items-center gap-2.5">
+          <FolderGit2 class="w-6 h-6 text-sakura-500" />
+          项目展示
+        </h1>
+        <p class="mt-1 text-sm text-ink-500 dark:text-ink-300">共 {projects.length} 个项目</p>
+      </div>
+    </section>
+
+    {projects.length === 0 ? (
+      <div class="bento-card p-12 text-center text-ink-500 dark:text-ink-300 text-sm">
+        还没有添加项目。{isDev && <a href="/admin" class="ml-1 link-accent">前往控制台添加</a>}
+      </div>
+    ) : (
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {projects.map((p) => (
+          <article class="bento-card bento-card-hover overflow-hidden flex flex-col">
+            {p.cover && (
+              <div class="aspect-[16/9] overflow-hidden bg-ink-100 dark:bg-ink-900">
+                <img src={p.cover} alt={p.title} loading="lazy" class="w-full h-full object-cover" />
+              </div>
+            )}
+            <div class="p-6 flex-1 flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-center justify-between gap-3">
+                  <h2 class="text-xl text-ink-900 dark:text-white">{p.title}</h2>
+                  {p.status && (
+                    <span class="px-2.5 py-0.5 rounded-full text-xs bg-sakura-500/14 text-sakura-600 dark:text-sakura-300 shrink-0">
+                      {p.status}
+                    </span>
+                  )}
+                </div>
+                <p class="mt-2.5 text-sm leading-relaxed text-ink-600 dark:text-ink-300">{p.description}</p>
+                {p.tags && p.tags.length > 0 && (
+                  <div class="mt-3 flex flex-wrap gap-1.5">
+                    {p.tags.map((t) => (
+                      <span class="glass-pill px-2.5 py-0.5 rounded-full text-xs text-ink-600 dark:text-ink-200">{t}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {(p.url || p.repo) && (
+                <div class="pt-3 border-t hairline flex flex-wrap gap-3 text-xs sm:text-sm">
+                  {p.url && (
+                    <a href={p.url} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 link-accent">
+                      <ExternalLink class="w-3.5 h-3.5" /> 访问项目
+                    </a>
+                  )}
+                  {p.repo && (
+                    <a href={p.repo} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-ink-500 dark:text-ink-300 hover:text-sakura-500 transition-colors">
+                      源码仓库
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    )}
+
+    <GiscusComments boxed />
+  </div>
+</BaseLayout>

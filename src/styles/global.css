@@ -1,0 +1,378 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "LXGW WenKai Screen", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, "LXGW WenKai Screen", monospace;
+
+  /* 樱粉主色 */
+  --color-sakura-50: #fdf3f6;
+  --color-sakura-100: #fbe5ec;
+  --color-sakura-200: #f6cad8;
+  --color-sakura-300: #efa5bb;
+  --color-sakura-400: #e67f9c;
+  --color-sakura-500: #d9607f;
+  --color-sakura-600: #c14768;
+  --color-sakura-700: #a03754;
+  --color-sakura-800: #842f48;
+  --color-sakura-900: #6f2a40;
+
+  /* 暖墨色文字 */
+  --color-ink-50: #f7f5f8;
+  --color-ink-100: #ece8ee;
+  --color-ink-200: #d8d2db;
+  --color-ink-300: #b9b1bd;
+  --color-ink-400: #958c9a;
+  --color-ink-500: #756c7a;
+  --color-ink-600: #5c5461;
+  --color-ink-700: #463f4a;
+  --color-ink-800: #322c36;
+  --color-ink-900: #221d25;
+}
+
+@layer base {
+  :root {
+    --veil: rgba(247, 244, 248, 0.56);
+    --card-bg: rgba(255, 255, 255, 0.84);
+    --card-border: rgba(255, 255, 255, 0.7);
+    --card-shadow: 0 1px 2px rgba(50, 30, 50, 0.04), 0 12px 32px -16px rgba(80, 40, 70, 0.25);
+    --glass-bg: rgba(255, 255, 255, 0.58);
+    --glass-border: rgba(255, 255, 255, 0.58);
+    --bento-bg: rgba(255, 255, 255, 0.52);
+    --bento-bg-hover: rgba(255, 255, 255, 0.68);
+    --bento-border: rgba(255, 255, 255, 0.52);
+    --line: rgba(70, 63, 74, 0.12);
+    --article-bg: rgba(255, 255, 255, 0.94);
+    --scrollbar-thumb: rgba(217, 96, 127, 0.35);
+    --scrollbar-thumb-hover: rgba(217, 96, 127, 0.6);
+    --wallpaper-light: linear-gradient(165deg, #f4dbe4 0%, #e9e2f2 45%, #cddbee 100%);
+    --wallpaper-dark: linear-gradient(165deg, #1a1d33 0%, #29213f 60%, #3a2a40 100%);
+  }
+
+  /* 主题色调覆盖：星夜紫 */
+  :root[data-palette="lavender"] {
+    --color-sakura-50: #f5f4fe;
+    --color-sakura-100: #ebe8fc;
+    --color-sakura-200: #d9d4fa;
+    --color-sakura-300: #b9b1f4;
+    --color-sakura-400: #9389ea;
+    --color-sakura-500: #6f68d9;
+    --color-sakura-600: #574fc0;
+    --color-sakura-700: #463ea0;
+    --color-sakura-800: #383380;
+    --color-sakura-900: #2f2c66;
+    --scrollbar-thumb: rgba(111, 104, 217, 0.36);
+    --scrollbar-thumb-hover: rgba(111, 104, 217, 0.62);
+    --wallpaper-light: linear-gradient(165deg, #e5e2f8 0%, #dfe7f6 50%, #f0e3f4 100%);
+    --wallpaper-dark: linear-gradient(165deg, #16182d 0%, #212242 55%, #2f2448 100%);
+  }
+
+  /* 主题色调覆盖：晴空蓝 */
+  :root[data-palette="sky"] {
+    --color-sakura-50: #f1f8fe;
+    --color-sakura-100: #e2effd;
+    --color-sakura-200: #bfe0fa;
+    --color-sakura-300: #8bc6f5;
+    --color-sakura-400: #5aa9eb;
+    --color-sakura-500: #3b8fd9;
+    --color-sakura-600: #2b73b8;
+    --color-sakura-700: #245c95;
+    --color-sakura-800: #204c7a;
+    --color-sakura-900: #1d3f64;
+    --scrollbar-thumb: rgba(59, 143, 217, 0.36);
+    --scrollbar-thumb-hover: rgba(59, 143, 217, 0.62);
+    --wallpaper-light: linear-gradient(165deg, #dbeeff 0%, #e4f4fa 50%, #e6e8f6 100%);
+    --wallpaper-dark: linear-gradient(165deg, #111c2d 0%, #172840 55%, #1d2238 100%);
+  }
+
+  /* 主题色调覆盖：薄荷青 */
+  :root[data-palette="mint"] {
+    --color-sakura-50: #effcf8;
+    --color-sakura-100: #daf6ed;
+    --color-sakura-200: #b6ecdc;
+    --color-sakura-300: #83ddc5;
+    --color-sakura-400: #50c5a8;
+    --color-sakura-500: #2ea889;
+    --color-sakura-600: #23876e;
+    --color-sakura-700: #1e6c5a;
+    --color-sakura-800: #1b5649;
+    --color-sakura-900: #18463c;
+    --scrollbar-thumb: rgba(46, 168, 137, 0.36);
+    --scrollbar-thumb-hover: rgba(46, 168, 137, 0.62);
+    --wallpaper-light: linear-gradient(165deg, #daf4ec 0%, #e4f3f5 50%, #eaf2e3 100%);
+    --wallpaper-dark: linear-gradient(165deg, #10201e 0%, #172e2b 55%, #1a2433 100%);
+  }
+
+  /* 主题色调覆盖：琥珀橙 */
+  :root[data-palette="amber"] {
+    --color-sakura-50: #fef6f0;
+    --color-sakura-100: #fce9da;
+    --color-sakura-200: #f8cfb4;
+    --color-sakura-300: #f1af84;
+    --color-sakura-400: #e7915c;
+    --color-sakura-500: #d97c43;
+    --color-sakura-600: #bc6230;
+    --color-sakura-700: #994d27;
+    --color-sakura-800: #7c3f24;
+    --color-sakura-900: #653520;
+    --scrollbar-thumb: rgba(217, 124, 67, 0.36);
+    --scrollbar-thumb-hover: rgba(217, 124, 67, 0.62);
+    --wallpaper-light: linear-gradient(165deg, #f9e6d8 0%, #f5e6ee 50%, #e5e4f3 100%);
+    --wallpaper-dark: linear-gradient(165deg, #21181c 0%, #2d2023 55%, #1e1e31 100%);
+  }
+
+  .dark {
+    --veil: rgba(14, 16, 28, 0.64);
+    --card-bg: rgba(24, 26, 40, 0.86);
+    --card-border: rgba(255, 255, 255, 0.08);
+    --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 16px 38px -18px rgba(0, 0, 0, 0.72);
+    --glass-bg: rgba(20, 22, 36, 0.62);
+    --glass-border: rgba(255, 255, 255, 0.09);
+    --bento-bg: rgba(22, 24, 40, 0.54);
+    --bento-bg-hover: rgba(30, 33, 52, 0.7);
+    --bento-border: rgba(255, 255, 255, 0.1);
+    --line: rgba(255, 255, 255, 0.08);
+    --article-bg: rgba(22, 24, 38, 0.94);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply min-h-screen bg-ink-50 text-ink-800 dark:bg-[#0e101c] dark:text-ink-100 antialiased;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-sakura-300) 55%, transparent);
+  }
+
+  h1, h2, h3, h4 {
+    font-weight: 400;
+    letter-spacing: 0.01em;
+  }
+}
+
+.surface {
+  background: linear-gradient(to bottom, transparent 0, var(--veil) 80px, var(--veil) 100%);
+}
+.surface-flat {
+  background: var(--veil);
+}
+
+@layer components {
+  /* 长文与基础卡片：高可读性 */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    box-shadow: var(--card-shadow);
+    border-radius: 16px;
+  }
+
+  /* okutaabu.top 同款通透毛玻璃 Bento 卡片 */
+  .bento-card {
+    background: var(--bento-bg);
+    border: 1px solid var(--bento-border);
+    box-shadow: var(--card-shadow);
+    backdrop-filter: blur(12px) saturate(145%);
+    -webkit-backdrop-filter: blur(12px) saturate(145%);
+    border-radius: 1.5rem;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .bento-card-hover:hover {
+    background: var(--bento-bg-hover);
+    transform: translateY(-2px);
+  }
+
+  /* 导航栏、侧栏、弹窗毛玻璃 */
+  .glass {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+  }
+
+  /* 控制台沿用类名 */
+  .glass-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    box-shadow: var(--card-shadow);
+  }
+  .glass-pill {
+    background-color: color-mix(in srgb, var(--card-bg) 72%, transparent);
+    border: 1px solid var(--line);
+  }
+}
+
+@utility hairline {
+  border-color: var(--line);
+}
+
+.on-image {
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 2px 18px rgba(0, 0, 0, 0.22);
+}
+
+.section-label {
+  @apply flex items-center gap-3 text-sm tracking-[0.2em] text-ink-500 dark:text-ink-300;
+}
+.section-label::before {
+  content: "";
+  width: 18px;
+  height: 1px;
+  background: var(--color-sakura-400);
+}
+
+.link-accent {
+  @apply text-sakura-600 dark:text-sakura-300 underline decoration-sakura-300/60 underline-offset-4 hover:decoration-sakura-500;
+}
+
+/* Shiki 双主题 */
+html.dark .astro-code,
+html.dark .astro-code span {
+  color: var(--shiki-dark) !important;
+  background-color: var(--shiki-dark-bg) !important;
+}
+
+/* 正文排版 */
+.prose-anime {
+  @apply prose dark:prose-invert max-w-none;
+  --tw-prose-body: var(--color-ink-700);
+  --tw-prose-headings: var(--color-ink-900);
+  --tw-prose-links: var(--color-sakura-600);
+  --tw-prose-bold: var(--color-ink-900);
+  --tw-prose-quotes: var(--color-ink-600);
+  --tw-prose-invert-body: var(--color-ink-200);
+  --tw-prose-invert-headings: #fff;
+  --tw-prose-invert-links: var(--color-sakura-300);
+  font-size: 1.0625rem;
+  line-height: 1.95;
+}
+
+.prose-anime h2,
+.prose-anime h3,
+.prose-anime h4 {
+  font-weight: 400;
+  scroll-margin-top: 90px;
+}
+
+.prose-anime h2 {
+  @apply mt-12 mb-4 pb-2 border-b hairline text-[1.5rem];
+}
+
+.prose-anime a {
+  @apply no-underline border-b border-sakura-300/70 hover:border-sakura-500 transition-colors;
+}
+
+.prose-anime pre {
+  @apply relative rounded-xl border hairline px-5 py-4 my-6 text-[0.85rem] leading-relaxed;
+}
+
+.code-copy-btn {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.6rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 0.5rem;
+  font-size: 0.72rem;
+  font-family: var(--font-sans);
+  background: rgba(128, 128, 128, 0.16);
+  color: inherit;
+  opacity: 0.72;
+  cursor: pointer;
+  transition: opacity 0.2s, background-color 0.2s, color 0.2s;
+}
+.code-copy-btn:hover {
+  opacity: 1;
+  background: var(--color-sakura-500);
+  color: #fff;
+}
+
+.prose-anime :not(pre) > code {
+  @apply px-1.5 py-0.5 rounded bg-sakura-100 text-sakura-700 dark:bg-sakura-500/15 dark:text-sakura-200 font-mono text-[0.86em] font-normal before:content-none after:content-none;
+}
+
+.prose-anime blockquote {
+  @apply border-l-2 border-sakura-300 pl-5 py-0.5 not-italic font-normal text-ink-500 dark:text-ink-300;
+}
+
+.prose-anime blockquote p::before,
+.prose-anime blockquote p::after {
+  content: none;
+}
+
+.prose-anime img {
+  @apply rounded-xl mx-auto cursor-zoom-in;
+}
+
+.prose-anime a img {
+  cursor: pointer;
+}
+
+.prose-anime hr {
+  @apply hairline;
+}
+
+/* 克制动画 */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes danmaku-scroll {
+  from {
+    transform: translate3d(100vw, 0, 0);
+  }
+  to {
+    transform: translate3d(-120%, 0, 0);
+  }
+}
+
+.danmaku-item {
+  animation: danmaku-scroll var(--duration, 24s) linear var(--delay, 0s) infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .danmaku-item { animation: none; }
+}
+
+/* 访客本地画面偏好控制 */
+html.no-particles #ambient-particles,
+html.no-danmaku [data-danmaku-layer] {
+  display: none !important;
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}

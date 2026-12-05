@@ -1,0 +1,61 @@
+---
+import { siteConfig } from '../site.config';
+import SocialLinks from './SocialLinks.astro';
+
+interface Props {
+  postCount: number;
+  momentCount: number;
+  tags: Array<[string, number]>;
+}
+
+const { postCount, momentCount, tags } = Astro.props;
+---
+
+<aside class="space-y-5 lg:sticky lg:top-20">
+  <section class="glass rounded-3xl p-6 text-center">
+    <img
+      src={siteConfig.avatar}
+      alt={siteConfig.author}
+      width="88"
+      height="88"
+      class="w-22 h-22 mx-auto rounded-full object-cover ring-4 ring-white/70 dark:ring-white/10 transition-transform duration-500 hover:rotate-[360deg]"
+    />
+    <h2 class="mt-4 text-xl text-ink-900 dark:text-white">{siteConfig.author}</h2>
+    {siteConfig.bio && <p class="mt-2 text-[0.95rem] leading-relaxed text-ink-500 dark:text-ink-300">{siteConfig.bio}</p>}
+
+    <div class="mt-5 grid grid-cols-3 border-y hairline py-3">
+      <a href="/archives" class="group">
+        <span class="block text-lg text-ink-900 dark:text-white group-hover:text-sakura-500">{postCount}</span>
+        <span class="block text-xs text-ink-400 dark:text-ink-300">文章</span>
+      </a>
+      <a href="/archives" class="group">
+        <span class="block text-lg text-ink-900 dark:text-white group-hover:text-sakura-500">{tags.length}</span>
+        <span class="block text-xs text-ink-400 dark:text-ink-300">标签</span>
+      </a>
+      <a href="/moments" class="group">
+        <span class="block text-lg text-ink-900 dark:text-white group-hover:text-sakura-500">{momentCount}</span>
+        <span class="block text-xs text-ink-400 dark:text-ink-300">碎碎念</span>
+      </a>
+    </div>
+
+    <div class="mt-4">
+      <SocialLinks align="center" />
+    </div>
+  </section>
+
+  {tags.length > 0 && (
+    <section class="glass rounded-3xl p-6">
+      <h3 class="section-label">标签</h3>
+      <div class="mt-4 flex flex-wrap gap-2">
+        {tags.map(([tag, count]) => (
+          <a
+            href={`/archives?tag=${encodeURIComponent(tag)}`}
+            class="px-3 py-1 rounded-full text-sm border hairline text-ink-600 dark:text-ink-100 hover:border-sakura-300 hover:text-sakura-600 dark:hover:text-sakura-300 transition-[border-color]"
+          >
+            {tag}<span class="ml-1 text-xs text-ink-400">{count}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+</aside>

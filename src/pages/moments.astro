@@ -1,0 +1,113 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import GiscusComments from '../components/GiscusComments.astro';
+import { siteConfig } from '../site.config';
+import { MessageCircleHeart, ArrowUpDown } from '@lucide/astro';
+
+const moments = (await getCollection('moments')).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const rendered = await Promise.all(moments.map(async (m) => ({ m, ...(await render(m)) })));
+
+const fmt = (d: Date) =>
+  d.toLocaleString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+const gridCls = (n: number) => (n === 1 ? 'grid-cols-1 max-w-md' : n === 2 || n === 4 ? 'grid-cols-2 max-w-md' : 'grid-cols-3 max-w-lg');
+---
+
+<BaseLayout title="碎碎念" description="零碎的日常">
+  <div class="max-w-3xl mx-auto space-y-6 rise">
+    <section class="bento-card p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <span class="section-label">Moments</span>
+        <h1 class="mt-2 text-2xl sm:text-3xl text-ink-900 dark:text-white inline-flex items-center gap-2.5">
+          <MessageCircleHeart class="w-6 h-6 text-sakura-500" />
+          碎碎念
+        </h1>
+        <p class="mt-1 text-sm text-ink-500 dark:text-ink-300">共 {rendered.length} 条日常瞬间</p>
+      </div>
+
+      {rendered.length > 1 && (
+        <div class="flex items-center gap-2">
+          <button type="button" data-moment-sort="newest" class="sort-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm bg-sakura-500 text-white inline-flex items-center gap-1 cursor-pointer transition-colors">
+            <ArrowUpDown class="w-3.5 h-3.5" /> 最新
+          </button>
+          <button type="button" data-moment-sort="oldest" class="sort-btn glass-pill px-3.5 py-1.5 rounded-full text-xs sm:text-sm text-ink-600 dark:text-ink-200 cursor-pointer transition-colors">
+            最早
+          </button>
+        </div>
+      )}
+    </section>
+
+    <div id="moments-stream" class="space-y-5">
+      {rendered.length === 0 && <p class="bento-card p-10 text-center text-ink-500 dark:text-ink-300 text-sm">还没有内容。</p>}
+
+      {rendered.map(({ m, Content }) => (
+        <article class="bento-card bento-card-hover p-5 sm:p-6 flex gap-4" data-ts={m.data.pubDate.valueOf()}>
+          <img src={siteConfig.avatar} alt="" width="44" height="44" class="w-11 h-11 rounded-full object-cover shrink-0 ring-2 ring-white/60 dark:ring-white/10" />
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span class="text-sakura-600 dark:text-sakura-300">{siteConfig.author}</span>
+              {m.data.mood && <span class="px-2 py-0.5 rounded-full text-xs bg-sakura-500/12 text-sakura-600 dark:text-sakura-300">{m.data.mood}</span>}
+            </div>
+
+            <div class="prose-anime !text-[0.98rem] !leading-[1.85] mt-1.5 [&_p]:my-2">
+              <Content />
+            </div>
+
+            {m.data.images.length > 0 && (
+              <div class:list={['grid gap-2 mt-3', gridCls(m.data.images.length)]}>
+                {m.data.images.map((img) => (
+                  <button
+                    type="button"
+                    data-lightbox-img={img}
+                    aria-label="查看大图"
+                    class="block overflow-hidden rounded-xl aspect-square cursor-zoom-in"
+                  >
+                    <img src={img} alt="" loading="lazy" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div class="mt-3 flex flex-wrap gap-x-4 text-xs text-ink-400">
+              <time datetime={m.data.pubDate.toISOString()}>{fmt(m.data.pubDate)}</time>
+              {m.data.location && <span>{m.data.location}</span>}
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <GiscusComments boxed />
+  </div>
+</BaseLayout>
+
+<script>
+  function initMoments() {
+    const stream = document.getElementById('moments-stream');
+    const btns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-moment-sort]'));
+    if (!stream || btns.length === 0) return;
+
+    btns.forEach((btn) => {
+      btn.onclick = () => {
+        const order = btn.dataset.momentSort || 'newest';
+        const cards = Array.from(stream.querySelectorAll<HTMLElement>('article[data-ts]'));
+        cards.sort((a, b) => {
+          const ta = Number(a.dataset.ts || 0);
+          const tb = Number(b.dataset.ts || 0);
+          return order === 'newest' ? tb - ta : ta - tb;
+        });
+        cards.forEach((c) => stream.appendChild(c));
+
+        btns.forEach((b) => {
+          const on = b.dataset.momentSort === order;
+          b.classList.toggle('bg-sakura-500', on);
+          b.classList.toggle('text-white', on);
+          b.classList.toggle('glass-pill', !on);
+          b.classList.toggle('text-ink-600', !on);
+          b.classList.toggle('dark:text-ink-200', !on);
+        });
+      };
+    });
+  }
+  document.addEventListener('astro:page-load', initMoments);
+</script>

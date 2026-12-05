@@ -1,0 +1,263 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SocialLinks from '../components/SocialLinks.astro';
+import GiscusComments from '../components/GiscusComments.astro';
+import { siteConfig } from '../site.config';
+import { getPublishedPosts } from '../utils/posts';
+import { buildActivityData } from '../utils/activity';
+import { Content } from '../about.md';
+import { Activity } from '@lucide/astro';
+
+const isDev = import.meta.env.DEV;
+const posts = await getPublishedPosts();
+const moments = await getCollection('moments');
+const { activities, heatmap } = buildActivityData(posts, moments, siteConfig.photos || []);
+
+const researchLines = (siteConfig.researchStatus || '').split('\n').map((s) => s.trim()).filter(Boolean);
+
+const levelCls: Record<0 | 1 | 2 | 3 | 4, string> = {
+  0: 'bg-ink-200/70 dark:bg-white/10',
+  1: 'bg-emerald-300 dark:bg-emerald-900/90',
+  2: 'bg-emerald-400 dark:bg-emerald-700',
+  3: 'bg-emerald-500 dark:bg-emerald-600',
+  4: 'bg-emerald-600 dark:bg-emerald-400',
+};
+
+const actionCls: Record<'post' | 'moment' | 'photo', string> = {
+  post: 'text-sakura-600 dark:text-sakura-300',
+  moment: 'text-rose-500 dark:text-rose-400',
+  photo: 'text-amber-600 dark:text-amber-300',
+};
+---
+
+<BaseLayout title="关于" description={`关于 ${siteConfig.author}`}>
+  <div class="max-w-4xl mx-auto space-y-6 rise">
+    <!-- 顶部名片 + 自我介绍 / 研究动态 切换栏 -->
+    <section class="bento-card p-6 sm:p-8 space-y-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div class="flex items-center gap-5">
+          <img
+            src={siteConfig.avatar}
+            alt={siteConfig.author}
+            width="84"
+            height="84"
+            class="w-20 h-20 rounded-full object-cover ring-3 ring-sakura-300/60 dark:ring-sakura-400/35 shrink-0"
+          />
+          <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="text-2xl sm:text-3xl text-ink-900 dark:text-white">关于我</h1>
+              {siteConfig.statusTag && (
+                <span class="px-2.5 py-0.5 rounded-full text-xs bg-sakura-500/14 text-sakura-600 dark:text-sakura-300">
+                  {siteConfig.statusTag}
+                </span>
+              )}
+            </div>
+            <p class="mt-1 text-xs sm:text-sm tracking-wider text-sakura-600 dark:text-sakura-300 uppercase">
+              Hello World, I'm {siteConfig.author}
+            </p>
+            {siteConfig.bio && <p class="mt-1.5 text-sm text-ink-500 dark:text-ink-300">{siteConfig.bio}</p>}
+          </div>
+        </div>
+
+        <div class="glass-pill p-1 rounded-full inline-flex items-center gap-1 self-start md:self-center shrink-0">
+          <button
+            type="button"
+            data-about-tab="intro"
+            class="about-tab px-4 py-1.5 rounded-full text-xs sm:text-sm bg-sakura-500 text-white shadow cursor-pointer transition-colors"
+          >
+            自我介绍
+          </button>
+          <button
+            type="button"
+            data-about-tab="activity"
+            class="about-tab px-4 py-1.5 rounded-full text-xs sm:text-sm text-ink-600 dark:text-ink-200 hover:text-sakura-500 cursor-pointer transition-colors"
+          >
+            研究动态
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t hairline">
+        <SocialLinks align="start" />
+      </div>
+    </section>
+
+    <!-- Tab 1: 自我介绍 -->
+    <article id="about-panel-intro" class="card px-6 py-8 sm:px-10 sm:py-10">
+      <div class="prose-anime">
+        <Content />
+      </div>
+      <GiscusComments />
+    </article>
+
+    <!-- Tab 2: 研究动态（贡献热力图 + 全站动态时间线） -->
+    <section id="about-panel-activity" class="hidden bento-card p-6 sm:p-8 space-y-8">
+      {researchLines.length > 0 && (
+        <div class="space-y-2">
+          <p class="section-label">当前关注</p>
+          <div class="flex flex-wrap gap-2">
+            {researchLines.map((line) => (
+              <span class="glass-pill rounded-2xl px-3.5 py-1.5 text-xs sm:text-sm text-ink-700 dark:text-ink-200">
+                {line}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <!-- GitHub 风格贡献热力图 -->
+      <div class="rounded-3xl border hairline bg-white/45 dark:bg-black/20 p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base text-ink-900 dark:text-white inline-flex items-center gap-2">
+            <Activity class="w-4 h-4 text-emerald-500" />
+            <span>{heatmap.total} contributions in the last year</span>
+          </h2>
+          <span class="text-xs text-ink-400">自动汇总文章、碎碎念与照片墙更新</span>
+        </div>
+
+        <div class="overflow-x-auto pb-2">
+          <div class="inline-flex gap-2 min-w-max">
+            <!-- 星期标签 -->
+            <div class="grid grid-rows-7 gap-[3px] pt-5 text-[10px] font-mono text-ink-400 select-none pr-1">
+              <span></span>
+              <span class="leading-[11px]">Mon</span>
+              <span></span>
+              <span class="leading-[11px]">Wed</span>
+              <span></span>
+              <span class="leading-[11px]">Fri</span>
+              <span></span>
+            </div>
+
+            <div>
+              <!-- 月份标签 -->
+              <div
+                class="grid gap-[3px] h-5 text-[10px] font-mono text-ink-400 select-none items-center"
+                style="grid-template-columns: repeat(53, 11px);"
+              >
+                {heatmap.months.map((m) => (
+                  <span style={`grid-column: ${m.weekIndex + 1} / span 3;`} class="whitespace-nowrap">
+                    {m.label}
+                  </span>
+                ))}
+              </div>
+
+              <!-- 53 × 7 方格矩阵 -->
+              <div class="flex gap-[3px]">
+                {heatmap.weeks.map((week) => (
+                  <div class="grid grid-rows-7 gap-[3px]">
+                    {week.map((cell) => (
+                      <span
+                        title={`${cell.dateKey}: ${cell.count} 次更新`}
+                        class:list={[
+                          'w-[11px] h-[11px] rounded-[3px] transition-shadow hover:ring-2 hover:ring-sakura-400/70',
+                          levelCls[cell.level],
+                        ]}
+                      ></span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-1.5 text-[11px] text-ink-400">
+          <span>Less</span>
+          <span class={`w-[11px] h-[11px] rounded-[3px] ${levelCls[0]}`}></span>
+          <span class={`w-[11px] h-[11px] rounded-[3px] ${levelCls[1]}`}></span>
+          <span class={`w-[11px] h-[11px] rounded-[3px] ${levelCls[2]}`}></span>
+          <span class={`w-[11px] h-[11px] rounded-[3px] ${levelCls[3]}`}></span>
+          <span class={`w-[11px] h-[11px] rounded-[3px] ${levelCls[4]}`}></span>
+          <span>More</span>
+        </div>
+      </div>
+
+      <!-- 研究动态时间线 -->
+      {activities.length === 0 ? (
+        <div class="py-10 text-center text-sm text-ink-500 dark:text-ink-300">
+          还没有动态记录。
+          {isDev && <a href="/admin" class="ml-1 link-accent">去控制台发布第一篇文章或碎碎念</a>}
+        </div>
+      ) : (
+        <ol class="relative pl-6 sm:pl-8 border-l-2 border-sakura-400/25 space-y-5">
+          {activities.map((item) => (
+            <li class="relative group">
+              <span class="absolute -left-[calc(1.5rem+5px)] sm:-left-[calc(2rem+5px)] top-5 w-2.5 h-2.5 rounded-full bg-white dark:bg-[#161826] border-2 border-sakura-400 transition-transform group-hover:scale-125"></span>
+
+              <a
+                href={item.href}
+                class="glass-pill rounded-2xl p-4 flex items-center justify-between gap-4 hover:border-sakura-300 hover:-translate-y-0.5 transition-all"
+              >
+                <div class="flex items-center gap-3 min-w-0">
+                  <img
+                    src={siteConfig.avatar}
+                    alt={siteConfig.author}
+                    width="36"
+                    height="36"
+                    loading="lazy"
+                    class="w-9 h-9 rounded-full object-cover shrink-0 ring-2 ring-white/60 dark:ring-white/10"
+                  />
+                  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 text-sm">
+                    <span class="text-ink-900 dark:text-white shrink-0">{siteConfig.author}</span>
+                    <span class:list={['text-xs sm:text-sm shrink-0', actionCls[item.type]]}>{item.actionLabel}</span>
+                    {item.title && (
+                      <>
+                        <span class="hidden sm:inline-block w-px h-5 bg-ink-300/60 dark:bg-white/15"></span>
+                        <span class="text-ink-800 dark:text-ink-100 group-hover:text-sakura-500 transition-colors truncate">
+                          《{item.title}》
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <time class="hidden md:block font-mono text-[11px] px-2.5 py-1 rounded-lg bg-ink-100/80 dark:bg-white/10 text-ink-500 dark:text-ink-300 shrink-0">
+                  {item.timeText}
+                </time>
+              </a>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  function initAboutTabs() {
+    const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-about-tab]'));
+    const introPanel = document.getElementById('about-panel-intro');
+    const activityPanel = document.getElementById('about-panel-activity');
+    if (!tabs.length || !introPanel || !activityPanel) return;
+
+    const applyTab = (target: string, syncUrl = true) => {
+      const showActivity = target === 'activity';
+      introPanel.classList.toggle('hidden', showActivity);
+      activityPanel.classList.toggle('hidden', !showActivity);
+      tabs.forEach((b) => {
+        const on = b.dataset.aboutTab === target;
+        b.classList.toggle('bg-sakura-500', on);
+        b.classList.toggle('text-white', on);
+        b.classList.toggle('shadow', on);
+        b.classList.toggle('text-ink-600', !on);
+        b.classList.toggle('dark:text-ink-200', !on);
+        b.classList.toggle('hover:text-sakura-500', !on);
+      });
+      if (syncUrl) {
+        const url = new URL(location.href);
+        if (showActivity) url.searchParams.set('tab', 'activity');
+        else url.searchParams.delete('tab');
+        history.replaceState(history.state, '', url);
+      }
+    };
+
+    tabs.forEach((btn) => {
+      btn.onclick = () => applyTab(btn.dataset.aboutTab || 'intro');
+    });
+
+    const initial = new URLSearchParams(location.search).get('tab') === 'activity' ? 'activity' : 'intro';
+    applyTab(initial, false);
+  }
+  document.addEventListener('astro:page-load', initAboutTabs);
+</script>

@@ -1,0 +1,199 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import GiscusComments from '../components/GiscusComments.astro';
+import { siteConfig } from '../site.config';
+import { Image, X, ChevronLeft, ChevronRight } from '@lucide/astro';
+
+const isDev = import.meta.env.DEV;
+const photos = [...(siteConfig.photos || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+const categories = [...new Set(photos.map((p) => p.category?.trim()).filter((c): c is string => Boolean(c)))];
+---
+
+<BaseLayout title="照片墙" description="光影画廊与瞬间记录">
+  <div class="space-y-6 rise">
+    <section class="bento-card p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <span class="section-label">Photowall</span>
+        <h1 class="mt-2 text-2xl sm:text-3xl text-ink-900 dark:text-white inline-flex items-center gap-2.5">
+          <Image class="w-6 h-6 text-sakura-500" />
+          光影画廊
+        </h1>
+        <p class="mt-1 text-sm text-ink-500 dark:text-ink-300">共收藏 {photos.length} 张瞬间</p>
+      </div>
+
+      {categories.length > 0 && (
+        <div id="photo-filters" class="flex flex-wrap gap-2">
+          <button type="button" data-cat="" class="photo-cat-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm bg-sakura-500 text-white cursor-pointer transition-colors">
+            全部
+          </button>
+          {categories.map((cat) => (
+            <button type="button" data-cat={cat} class="photo-cat-btn glass-pill px-3.5 py-1.5 rounded-full text-xs sm:text-sm text-ink-600 dark:text-ink-200 hover:text-sakura-500 cursor-pointer transition-colors">
+              {cat}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+
+    {photos.length === 0 ? (
+      <div class="bento-card p-12 text-center text-ink-500 dark:text-ink-300 text-sm">
+        还没有照片。{isDev && <a href="/admin" class="ml-1 link-accent">前往控制台添加照片</a>}
+      </div>
+    ) : (
+      <div id="photo-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {photos.map((p) => (
+          <button
+            type="button"
+            data-photo-card
+            data-category={p.category || ''}
+            data-url={p.url}
+            data-title={p.title}
+            data-desc={p.description || ''}
+            data-date={p.date || ''}
+            class="bento-card bento-card-hover overflow-hidden group text-left cursor-pointer flex flex-col"
+          >
+            <div class="aspect-[4/3] w-full overflow-hidden bg-ink-100 dark:bg-ink-900">
+              <img
+                src={p.url}
+                alt={p.title}
+                loading="lazy"
+                decoding="async"
+                class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+              />
+            </div>
+            <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 text-xs text-ink-400">
+                  <span class="font-mono">{p.date}</span>
+                  {p.category && (
+                    <span class="px-2 py-0.5 rounded-full bg-sakura-500/12 text-sakura-600 dark:text-sakura-300">{p.category}</span>
+                  )}
+                </div>
+                <h2 class="mt-2 text-base sm:text-lg text-ink-900 dark:text-white line-clamp-1">{p.title}</h2>
+                {p.description && <p class="mt-1 text-xs sm:text-sm text-ink-500 dark:text-ink-300 line-clamp-2">{p.description}</p>}
+              </div>
+            </div>
+          </button>
+        ))}
+      </div>
+    )}
+
+    <GiscusComments boxed />
+  </div>
+
+  <!-- 大图灯箱 -->
+  <div id="photo-lightbox" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[75] bg-black/75 backdrop-blur-xs p-4 sm:p-8 flex items-center justify-center">
+    <div id="lightbox-box" class="relative max-w-4xl w-full glass rounded-3xl overflow-hidden shadow-2xl">
+      <button
+        type="button"
+        id="lightbox-close"
+        aria-label="关闭大图"
+        class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/50 text-white hover:bg-sakura-500 flex items-center justify-center cursor-pointer transition-colors"
+      >
+        <X class="w-4 h-4" />
+      </button>
+      <div class="relative bg-black/40 max-h-[72vh] flex items-center justify-center overflow-hidden">
+        <button
+          type="button"
+          id="lightbox-prev"
+          aria-label="上一张"
+          class="absolute left-3 z-10 w-9 h-9 rounded-full bg-black/45 text-white hover:bg-sakura-500 flex items-center justify-center cursor-pointer transition-colors"
+        >
+          <ChevronLeft class="w-5 h-5" />
+        </button>
+        <img id="lightbox-img" src="" alt="" class="max-h-[72vh] w-auto object-contain" />
+        <button
+          type="button"
+          id="lightbox-next"
+          aria-label="下一张"
+          class="absolute right-3 z-10 w-9 h-9 rounded-full bg-black/45 text-white hover:bg-sakura-500 flex items-center justify-center cursor-pointer transition-colors"
+        >
+          <ChevronRight class="w-5 h-5" />
+        </button>
+      </div>
+      <div class="p-5 sm:p-6">
+        <div class="flex items-baseline justify-between gap-4">
+          <h3 id="lightbox-title" class="text-lg sm:text-xl text-ink-900 dark:text-white"></h3>
+          <span id="lightbox-date" class="text-xs font-mono text-ink-400 shrink-0"></span>
+        </div>
+        <p id="lightbox-desc" class="mt-1.5 text-sm text-ink-600 dark:text-ink-300"></p>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  function initPhotowall() {
+    const cards = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-photo-card]'));
+    const filterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.photo-cat-btn'));
+    const box = document.getElementById('photo-lightbox');
+    const dialog = document.getElementById('lightbox-box');
+    const imgEl = document.getElementById('lightbox-img') as HTMLImageElement | null;
+    const titleEl = document.getElementById('lightbox-title');
+    const dateEl = document.getElementById('lightbox-date');
+    const descEl = document.getElementById('lightbox-desc');
+    const closeBtn = document.getElementById('lightbox-close');
+    const prevBtn = document.getElementById('lightbox-prev');
+    const nextBtn = document.getElementById('lightbox-next');
+    let activeCard: HTMLButtonElement | null = null;
+
+    const visibleCards = () => cards.filter((c) => !c.classList.contains('hidden'));
+    const showCard = (c: HTMLButtonElement | undefined) => {
+      if (!c || !box || !imgEl) return;
+      activeCard = c;
+      imgEl.src = c.dataset.url || '';
+      imgEl.alt = c.dataset.title || '';
+      if (titleEl) titleEl.textContent = c.dataset.title || '';
+      if (dateEl) dateEl.textContent = c.dataset.date || '';
+      if (descEl) descEl.textContent = c.dataset.desc || '';
+      const many = visibleCards().length > 1;
+      prevBtn?.classList.toggle('hidden', !many);
+      nextBtn?.classList.toggle('hidden', !many);
+      box.classList.remove('hidden');
+    };
+    const stepCard = (delta: number) => {
+      const list = visibleCards();
+      if (list.length <= 1 || !activeCard) return;
+      const curIdx = list.indexOf(activeCard);
+      const nextIdx = (curIdx + delta + list.length) % list.length;
+      showCard(list[nextIdx]);
+    };
+
+    filterBtns.forEach((btn) => {
+      btn.onclick = () => {
+        const cat = btn.dataset.cat || '';
+        filterBtns.forEach((b) => {
+          const on = (b.dataset.cat || '') === cat;
+          b.className = `photo-cat-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm cursor-pointer transition-colors ${
+            on ? 'bg-sakura-500 text-white' : 'glass-pill text-ink-600 dark:text-ink-200 hover:text-sakura-500'
+          }`;
+        });
+        cards.forEach((c) => c.classList.toggle('hidden', Boolean(cat) && (c.dataset.category || '') !== cat));
+      };
+    });
+
+    const close = () => {
+      box?.classList.add('hidden');
+      activeCard = null;
+    };
+    cards.forEach((c) => {
+      c.onclick = () => showCard(c);
+    });
+
+    prevBtn?.addEventListener('click', () => stepCard(-1));
+    nextBtn?.addEventListener('click', () => stepCard(1));
+    closeBtn?.addEventListener('click', close);
+    box?.addEventListener('click', (e) => {
+      if (e.target === box && !dialog?.contains(e.target as Node)) close();
+    });
+    const onKey = (e: KeyboardEvent) => {
+      if (box?.classList.contains('hidden')) return;
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowLeft') stepCard(-1);
+      else if (e.key === 'ArrowRight') stepCard(1);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('astro:before-swap', () => document.removeEventListener('keydown', onKey), { once: true });
+  }
+  document.addEventListener('astro:page-load', initPhotowall);
+</script>

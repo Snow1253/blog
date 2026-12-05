@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818cf8"/>
+      <stop offset="55%" stop-color="#c084fc"/>
+      <stop offset="100%" stop-color="#f9a8d4"/>
+    </linearGradient>
+    <linearGradient id="ear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e0e7ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="64" fill="url(#bg)"/>
+  <circle cx="204" cy="52" r="10" fill="#fff" fill-opacity="0.7"/>
+  <circle cx="52" cy="70" r="6" fill="#fff" fill-opacity="0.5"/>
+  <!-- Cute anime cat-ear silhouette -->
+  <path d="M68 106 L58 58 L102 82 C110 79 119 78 128 78 C137 78 146 79 154 82 L198 58 L188 106 C198 119 204 134 204 152 C204 190 170 214 128 214 C86 214 52 190 52 152 C52 134 58 119 68 106 Z" fill="url(#ear)"/>
+  <path d="M72 95 L67 69 L93 84 Z" fill="#fbcfe8"/>
+  <path d="M184 95 L189 69 L163 84 Z" fill="#fbcfe8"/>
+  <!-- Eyes -->
+  <ellipse cx="101" cy="146" rx="10" ry="13" fill="#4f46e5"/>
+  <ellipse cx="155" cy="146" rx="10" ry="13" fill="#4f46e5"/>
+  <circle cx="98" cy="141" r="4" fill="#fff"/>
+  <circle cx="152" cy="141" r="4" fill="#fff"/>
+  <circle cx="105" cy="151" r="2" fill="#fff" fill-opacity="0.8"/>
+  <circle cx="159" cy="151" r="2" fill="#fff" fill-opacity="0.8"/>
+  <!-- Blush & smile -->
+  <ellipse cx="81" cy="162" rx="9" ry="5" fill="#f472b6" fill-opacity="0.45"/>
+  <ellipse cx="175" cy="162" rx="9" ry="5" fill="#f472b6" fill-opacity="0.45"/>
+  <path d="M120 163 Q124 169 128 164 Q132 169 136 163" stroke="#6366f1" stroke-width="4" stroke-linecap="round" fill="none"/>
+</svg>

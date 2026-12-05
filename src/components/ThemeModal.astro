@@ -1,0 +1,225 @@
+---
+import { siteConfig } from '../site.config';
+import { PALETTES } from '../utils/palettes';
+import { Palette, Sun, Moon, Monitor, Sparkles, RotateCcw, X } from '@lucide/astro';
+
+const hasFxControls = siteConfig.enableParticles || siteConfig.danmaku.enabled;
+---
+
+<div
+  id="theme-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-label="主题设置"
+  class="hidden fixed inset-0 z-[68] bg-black/35 backdrop-blur-xs px-4"
+>
+  <div
+    id="theme-dialog"
+    class="glass rounded-3xl w-full max-w-md mx-auto mt-[10vh] overflow-hidden shadow-2xl text-ink-800 dark:text-ink-100"
+  >
+    <div class="flex items-center justify-between px-5 py-4 border-b hairline">
+      <h2 class="text-base sm:text-lg inline-flex items-center gap-2 text-ink-900 dark:text-white">
+        <Palette class="w-4 h-4 text-sakura-500" />
+        主题设置
+      </h2>
+      <button
+        type="button"
+        id="theme-close-btn"
+        aria-label="关闭主题设置"
+        class="p-1.5 rounded-full text-ink-400 hover:text-ink-800 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+      >
+        <X class="w-4 h-4" />
+      </button>
+    </div>
+
+    <div class="p-5 space-y-5 max-h-[75vh] overflow-y-auto">
+      <!-- 外观模式 -->
+      <div>
+        <p class="text-xs text-ink-500 dark:text-ink-300 mb-2.5">外观模式</p>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-theme-mode="system" class="glass-pill py-2 px-3 rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+            <Monitor class="w-3.5 h-3.5" /> 跟随系统
+          </button>
+          <button type="button" data-theme-mode="light" class="glass-pill py-2 px-3 rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+            <Sun class="w-3.5 h-3.5" /> 日间
+          </button>
+          <button type="button" data-theme-mode="dark" class="glass-pill py-2 px-3 rounded-2xl text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+            <Moon class="w-3.5 h-3.5" /> 夜间
+          </button>
+        </div>
+      </div>
+
+      <!-- 色调选择 -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5">
+          <p class="text-xs text-ink-500 dark:text-ink-300">主题色调</p>
+          <span class="text-[11px] text-ink-400">仅保存在本机浏览器</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          {PALETTES.map((p) => (
+            <button
+              type="button"
+              data-pick-palette={p.id}
+              class="glass-pill rounded-2xl p-2.5 flex items-center gap-2.5 text-left cursor-pointer transition-all hover:border-sakura-300"
+            >
+              <span
+                class="w-6 h-6 rounded-full shrink-0 ring-2 ring-white/80 dark:ring-white/20 shadow-xs"
+                style={`background-color: ${p.swatch};`}
+              ></span>
+              <span class="min-w-0">
+                <span class="block text-xs sm:text-sm text-ink-900 dark:text-white truncate">{p.name}</span>
+                <span class="block text-[11px] text-ink-400 truncate">{p.hint}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <!-- 画面偏好 -->
+      {hasFxControls && (
+        <div class="pt-3 border-t hairline space-y-2.5">
+          <p class="text-xs text-ink-500 dark:text-ink-300 inline-flex items-center gap-1.5">
+            <Sparkles class="w-3.5 h-3.5 text-sakura-500" />
+            画面效果（本机偏好）
+          </p>
+          <div class="flex flex-wrap gap-4 text-xs sm:text-sm">
+            {siteConfig.enableParticles && (
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="fx-particles-toggle" type="checkbox" class="w-4 h-4 accent-sakura-500" />
+                <span>飘落樱花 / 流萤</span>
+              </label>
+            )}
+            {siteConfig.danmaku.enabled && (
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="fx-danmaku-toggle" type="checkbox" class="w-4 h-4 accent-sakura-500" />
+                <span>顶部轻弹幕</span>
+              </label>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div class="pt-3 border-t hairline flex items-center justify-between text-xs text-ink-400">
+        <span>设置自动生效并记忆</span>
+        <button
+          type="button"
+          id="theme-reset-btn"
+          class="inline-flex items-center gap-1 hover:text-sakura-500 transition-colors cursor-pointer"
+        >
+          <RotateCcw class="w-3.5 h-3.5" /> 恢复默认
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (() => {
+    if (window.__themeModalBound) return;
+    window.__themeModalBound = true;
+
+    const getEls = () => ({
+      modal: document.getElementById('theme-modal'),
+      dialog: document.getElementById('theme-dialog'),
+      particlesBox: document.getElementById('fx-particles-toggle'),
+      danmakuBox: document.getElementById('fx-danmaku-toggle'),
+    });
+
+    const syncUI = () => {
+      const api = window.__themeSettings;
+      if (!api) return;
+      const mode = api.getThemeMode();
+      const palette = api.getPalette();
+      const fx = api.getFx();
+
+      document.querySelectorAll('[data-theme-mode]').forEach((btn) => {
+        const on = btn.getAttribute('data-theme-mode') === mode;
+        btn.classList.toggle('bg-sakura-500', on);
+        btn.classList.toggle('text-white', on);
+        btn.classList.toggle('border-sakura-500', on);
+        btn.classList.toggle('glass-pill', !on);
+      });
+
+      document.querySelectorAll('[data-pick-palette]').forEach((btn) => {
+        const on = btn.getAttribute('data-pick-palette') === palette;
+        btn.classList.toggle('ring-2', on);
+        btn.classList.toggle('ring-sakura-500', on);
+        btn.classList.toggle('bg-sakura-500/12', on);
+      });
+
+      const { particlesBox, danmakuBox } = getEls();
+      if (particlesBox instanceof HTMLInputElement) particlesBox.checked = fx.particles;
+      if (danmakuBox instanceof HTMLInputElement) danmakuBox.checked = fx.danmaku;
+    };
+
+    const openModal = () => {
+      const { modal } = getEls();
+      if (!modal) return;
+      syncUI();
+      modal.classList.remove('hidden');
+    };
+
+    const closeModal = () => {
+      getEls().modal?.classList.add('hidden');
+    };
+
+    document.addEventListener('click', (e) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+
+      if (target.closest('[data-theme-modal-open]')) {
+        openModal();
+        return;
+      }
+      if (target.closest('#theme-close-btn')) {
+        closeModal();
+        return;
+      }
+
+      const modeBtn = target.closest('[data-theme-mode]');
+      if (modeBtn) {
+        window.__themeSettings?.setThemeMode(modeBtn.getAttribute('data-theme-mode'));
+        syncUI();
+        return;
+      }
+
+      const palBtn = target.closest('[data-pick-palette]');
+      if (palBtn) {
+        window.__themeSettings?.setPalette(palBtn.getAttribute('data-pick-palette'));
+        syncUI();
+        return;
+      }
+
+      if (target.closest('#theme-reset-btn')) {
+        window.__themeSettings?.reset();
+        syncUI();
+        window.showToast?.('已恢复站点默认主题');
+        return;
+      }
+
+      const { modal, dialog } = getEls();
+      if (modal && !modal.classList.contains('hidden') && target === modal && !dialog?.contains(target)) {
+        closeModal();
+      }
+    });
+
+    document.addEventListener('change', (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLInputElement)) return;
+      if (target.id === 'fx-particles-toggle') {
+        window.__themeSettings?.setFx('particles', target.checked);
+      } else if (target.id === 'fx-danmaku-toggle') {
+        window.__themeSettings?.setFx('danmaku', target.checked);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !getEls().modal?.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+
+    window.addEventListener('theme-settings-sync', syncUI);
+    document.addEventListener('astro:before-swap', closeModal);
+  })();
+</script>

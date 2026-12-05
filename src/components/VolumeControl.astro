@@ -1,0 +1,38 @@
+---
+import { Volume2, Volume1, VolumeX } from '@lucide/astro';
+
+interface Props {
+  class?: string;
+  sliderClass?: string;
+  showPercent?: boolean;
+}
+
+const { class: className = '', sliderClass = 'flex-1', showPercent = true } = Astro.props;
+---
+
+<div data-volume-control class:list={['flex items-center gap-2 text-ink-500 dark:text-ink-300', className]}>
+  <button
+    type="button"
+    data-volume-mute
+    aria-label="静音"
+    aria-pressed="false"
+    class="p-1 rounded-full hover:text-sakura-500 hover:bg-sakura-500/10 transition-colors cursor-pointer shrink-0"
+  >
+    <Volume2 data-volume-icon="high" class="w-4 h-4" />
+    <Volume1 data-volume-icon="low" class="w-4 h-4 hidden" />
+    <VolumeX data-volume-icon="muted" class="w-4 h-4 hidden" />
+  </button>
+  <input
+    type="range"
+    data-volume-slider
+    min="0"
+    max="100"
+    step="1"
+    value="80"
+    aria-label="播放音量"
+    class:list={['h-1 accent-sakura-500 cursor-pointer min-w-0', sliderClass]}
+  />
+  {showPercent && (
+    <span data-volume-pct class="w-8 text-right font-mono text-[11px] text-ink-400 tabular-nums shrink-0">80%</span>
+  )}
+</div>

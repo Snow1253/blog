@@ -1,0 +1,58 @@
+---
+import { siteConfig } from '../site.config';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="w-[92%] max-w-6xl mx-auto mt-12 mb-6">
+  <div class="bento-card px-4 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-ink-600 dark:text-ink-200">
+    <div class="flex flex-wrap items-center gap-3">
+      <span
+        id="footer-clock"
+        class="bg-ink-900 dark:bg-white/15 text-white px-3.5 py-1 rounded-full font-mono text-xs sm:text-sm tabular-nums tracking-wider"
+      >
+        --:--:--
+      </span>
+      <span class="inline-flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>已运行：<span id="footer-uptime" class="text-sakura-600 dark:text-sakura-300 font-mono">--</span></span>
+      </span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-ink-500 dark:text-ink-300">
+      <span>© {year} {siteConfig.author}</span>
+      <a href="/rss.xml" class="hover:text-sakura-500 transition-colors">RSS</a>
+      <a href="https://astro.build" target="_blank" rel="noopener noreferrer" class="glass-pill px-2.5 py-0.5 rounded-full text-xs hover:text-sakura-500 transition-colors">
+        Astro
+      </a>
+      <span class="glass-pill px-2.5 py-0.5 rounded-full text-xs">Tailwind 4</span>
+    </div>
+  </div>
+</footer>
+
+<script define:vars={{ buildDate: siteConfig.buildDate }}>
+  (() => {
+    const startMs = new Date(buildDate).getTime() || Date.now();
+    const pad = (n) => String(n).padStart(2, '0');
+
+    const update = () => {
+      const now = new Date();
+      const clockEl = document.getElementById('footer-clock');
+      const uptimeEl = document.getElementById('footer-uptime');
+      if (clockEl) {
+        clockEl.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      }
+      if (uptimeEl) {
+        const diff = Math.max(0, Date.now() - startMs);
+        const days = Math.floor(diff / 86400000);
+        const hours = Math.floor((diff % 86400000) / 3600000);
+        uptimeEl.textContent = `${days}天 ${hours}小时`;
+      }
+    };
+
+    if (window.__footerTimer) clearInterval(window.__footerTimer);
+    update();
+    window.__footerTimer = setInterval(update, 1000);
+    document.addEventListener('astro:page-load', update);
+  })();
+</script>

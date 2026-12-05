@@ -1,0 +1,545 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostCard from '../components/PostCard.astro';
+import SocialLinks from '../components/SocialLinks.astro';
+import VolumeControl from '../components/VolumeControl.astro';
+import GiscusComments from '../components/GiscusComments.astro';
+import { siteConfig } from '../site.config';
+import { getPublishedPosts, formatDate } from '../utils/posts';
+import { Search, Sun, Moon, Play, Pause, SkipBack, SkipForward, Music, Image, MessageCircleHeart } from '@lucide/astro';
+
+const isDev = import.meta.env.DEV;
+const allPosts = await getPublishedPosts();
+const orderedPosts = [...allPosts.filter((p) => p.data.pinned), ...allPosts.filter((p) => !p.data.pinned)];
+const featuredPosts = orderedPosts.slice(0, 4).map((p) => ({
+  slug: p.id,
+  title: p.data.title,
+  description: p.data.description,
+  cover: p.data.cover || '',
+  date: formatDate(p.data.pubDate),
+}));
+const recentPosts = orderedPosts.slice(0, 8);
+
+const moments = (await getCollection('moments')).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+const latestMoments = moments.slice(0, 3).map((m) => ({
+  date: formatDate(m.data.pubDate),
+  mood: m.data.mood || '',
+  text: (m.body || '').replace(/[#>*_`\-\[\]()!]/g, '').trim(),
+}));
+
+const photos = siteConfig.photos || [];
+const coverPhoto = photos[0];
+const tracks = siteConfig.music.enabled ? siteConfig.music.tracks : [];
+const hasMusic = siteConfig.music.enabled && (tracks.length > 0 || Boolean(siteConfig.music.neteasePlaylistId?.trim()));
+
+const sigPool = siteConfig.signatureLines.length > 0
+  ? siteConfig.signatureLines
+  : [siteConfig.motto || siteConfig.bio || siteConfig.title].filter(Boolean);
+---
+
+<BaseLayout>
+  <div class="space-y-5 rise">
+    <!-- 顶部居中搜索胶囊 -->
+    <div class="max-w-xl mx-auto">
+      <button
+        type="button"
+        data-search-open
+        class="w-full bento-card bento-card-hover !rounded-full px-5 py-3 flex items-center justify-between gap-3 text-sm text-ink-500 dark:text-ink-300 cursor-pointer"
+      >
+        <span class="inline-flex items-center gap-2.5">
+          <Search class="w-4 h-4 text-sakura-500" />
+          <span>搜寻标题、描述或标签…</span>
+        </span>
+        <kbd class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-mono glass-pill text-ink-400">
+          Ctrl K
+        </kbd>
+      </button>
+    </div>
+
+    <!-- Bento 第一行：个人名片 (7) + 音乐播放器 (5) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <section class="lg:col-span-7 bento-card bento-card-hover p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-5">
+          <img
+            src={siteConfig.avatar}
+            alt={siteConfig.author}
+            width="88"
+            height="88"
+            class="w-20 h-20 sm:w-22 sm:h-22 rounded-2xl object-cover ring-2 ring-sakura-300/60 dark:ring-sakura-400/30 shrink-0 transition-transform duration-500 hover:rotate-6"
+          />
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="text-2xl sm:text-3xl text-ink-900 dark:text-white">{siteConfig.author}</h1>
+              {siteConfig.statusTag && (
+                <span class="px-2.5 py-0.5 rounded-full text-xs bg-sakura-500/14 text-sakura-600 dark:text-sakura-300">
+                  {siteConfig.statusTag}
+                </span>
+              )}
+            </div>
+            {(siteConfig.motto || siteConfig.bio) && (
+              <p class="mt-2 text-sm sm:text-base leading-relaxed text-ink-600 dark:text-ink-200">
+                {siteConfig.motto || siteConfig.bio}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t hairline">
+          <div class="flex items-center gap-6 sm:gap-8">
+            <a href="/archives" class="group">
+              <span class="block text-xl font-mono text-sakura-600 dark:text-sakura-300 group-hover:scale-105 transition-transform">{allPosts.length}</span>
+              <span class="block text-xs text-ink-500 dark:text-ink-300">文章</span>
+            </a>
+            <a href="/moments" class="group">
+              <span class="block text-xl font-mono text-ink-800 dark:text-white group-hover:text-sakura-500 transition-colors">{moments.length}</span>
+              <span class="block text-xs text-ink-500 dark:text-ink-300">碎碎念</span>
+            </a>
+            <a href="/photowall" class="group">
+              <span class="block text-xl font-mono text-ink-800 dark:text-white group-hover:text-sakura-500 transition-colors">{photos.length}</span>
+              <span class="block text-xs text-ink-500 dark:text-ink-300">照片</span>
+            </a>
+          </div>
+          <SocialLinks align="start" />
+        </div>
+      </section>
+
+      <!-- 右上：音乐播放器卡片 -->
+      <section class="lg:col-span-5 bento-card bento-card-hover p-6 flex flex-col justify-between gap-4">
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-xs tracking-[0.18em] text-sakura-600 dark:text-sakura-300 uppercase">Music</span>
+          <a href="/music" class="text-xs text-ink-500 dark:text-ink-300 hover:text-sakura-500 transition-colors">
+            查看歌单
+          </a>
+        </div>
+
+        {hasMusic ? (
+          <>
+            <div class="flex items-center gap-4 min-w-0">
+              <div class="w-16 h-16 rounded-full bg-sakura-500/15 ring-2 ring-sakura-300/50 overflow-hidden shrink-0 flex items-center justify-center">
+                <img
+                  id="bento-music-cover"
+                  src={tracks[0]?.cover || ''}
+                  alt=""
+                  class:list={['w-full h-full object-cover', !tracks[0]?.cover && 'hidden']}
+                />
+                <Music id="bento-music-icon" class:list={['w-6 h-6 text-sakura-500', tracks[0]?.cover && 'hidden']} />
+              </div>
+              <div class="min-w-0 flex-1">
+                <p id="bento-music-title" class="text-base sm:text-lg text-ink-900 dark:text-white truncate">{tracks[0]?.title || '同步歌单中…'}</p>
+                <p id="bento-music-artist" class="text-xs sm:text-sm text-ink-500 dark:text-ink-300 truncate mt-0.5">{tracks[0]?.artist || '网易云音乐'}</p>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="flex items-center gap-2.5 text-[11px] font-mono text-ink-400">
+                <span id="bento-music-cur">00:00</span>
+                <input
+                  id="bento-music-seek"
+                  type="range"
+                  min="0"
+                  max="100"
+                  value="0"
+                  aria-label="播放进度"
+                  class="flex-1 h-1 accent-sakura-500 cursor-pointer"
+                />
+                <span id="bento-music-dur">00:00</span>
+              </div>
+
+              <div class="flex items-center justify-center gap-4">
+                <button type="button" id="bento-music-prev" aria-label="上一首" class="p-2 rounded-full text-ink-600 dark:text-ink-200 hover:bg-sakura-500/10 cursor-pointer transition-colors">
+                  <SkipBack class="w-4 h-4" />
+                </button>
+                <button type="button" id="bento-music-toggle" aria-label="播放或暂停" class="w-10 h-10 rounded-full bg-sakura-500 hover:bg-sakura-600 text-white shadow flex items-center justify-center cursor-pointer transition-colors">
+                  <Play class="w-4 h-4" id="bento-play-icon" />
+                  <Pause class="w-4 h-4 hidden" id="bento-pause-icon" />
+                </button>
+                <button type="button" id="bento-music-next" aria-label="下一首" class="p-2 rounded-full text-ink-600 dark:text-ink-200 hover:bg-sakura-500/10 cursor-pointer transition-colors">
+                  <SkipForward class="w-4 h-4" />
+                </button>
+              </div>
+
+              <VolumeControl class="pt-0.5" />
+            </div>
+          </>
+        ) : (
+          <div class="flex-1 flex flex-col items-center justify-center text-center py-2">
+            <div class="w-14 h-14 rounded-full bg-sakura-500/12 flex items-center justify-center text-sakura-500 mb-3">
+              <Music class="w-6 h-6" />
+            </div>
+            <p class="text-sm text-ink-600 dark:text-ink-200">暂未配置歌单</p>
+            {isDev && (
+              <a href="/admin" class="mt-1.5 text-xs link-accent">去控制台添加歌曲</a>
+            )}
+          </div>
+        )}
+      </section>
+    </div>
+
+    <!-- 打字机签名通栏 -->
+    <div class="bento-card !bg-ink-900/85 dark:!bg-white/10 !border-white/15 px-6 py-3 text-center text-white text-sm tracking-wide">
+      <span id="typewriter-text">{sigPool[0] || siteConfig.title}</span><span class="inline-block w-[2px] h-4 ml-1 align-middle bg-sakura-300 animate-pulse"></span>
+    </div>
+
+    <!-- Bento 第二行：左侧精选文章轮播 (5) + 右侧照片墙/碎碎念/日夜切换 (7) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- 精选文章轮播大卡 -->
+      <section class="lg:col-span-5 bento-card bento-card-hover overflow-hidden relative min-h-[330px] flex flex-col justify-end">
+        {featuredPosts.length > 0 ? (
+          <a id="featured-link" href={`/posts/${featuredPosts[0].slug}`} class="absolute inset-0 block group">
+            <div
+              id="featured-bg"
+              class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+              style={featuredPosts[0].cover ? `background-image:url('${featuredPosts[0].cover}')` : ''}
+            ></div>
+            <div
+              id="featured-scrim"
+              class:list={[
+                'absolute inset-0 transition-colors',
+                featuredPosts[0].cover
+                  ? 'bg-linear-to-t from-black/75 via-black/30 to-black/10'
+                  : 'bg-linear-to-br from-sakura-500/20 via-transparent to-sakura-300/15',
+              ]}
+            ></div>
+            <div class="relative h-full p-6 sm:p-7 flex flex-col justify-end">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="px-2.5 py-0.5 rounded-full bg-sakura-500 text-white tracking-wider">LATEST</span>
+                <span
+                  id="featured-date"
+                  class:list={['font-mono', featuredPosts[0].cover ? 'text-white/80' : 'text-ink-500 dark:text-ink-300']}
+                >
+                  {featuredPosts[0].date}
+                </span>
+              </div>
+              <h2
+                id="featured-title"
+                class:list={[
+                  'mt-3 text-xl sm:text-2xl leading-snug line-clamp-2',
+                  featuredPosts[0].cover ? 'text-white' : 'text-ink-900 dark:text-white',
+                ]}
+              >
+                {featuredPosts[0].title}
+              </h2>
+              <p
+                id="featured-desc"
+                class:list={[
+                  'mt-2 text-sm line-clamp-2',
+                  featuredPosts[0].cover ? 'text-white/80' : 'text-ink-600 dark:text-ink-300',
+                ]}
+              >
+                {featuredPosts[0].description}
+              </p>
+            </div>
+          </a>
+        ) : (
+          <div class="p-8 text-center my-auto">
+            <p class="text-base text-ink-700 dark:text-ink-200">还没有发布文章</p>
+            {isDev && (
+              <a href="/admin" class="mt-2 inline-block text-sm link-accent">去控制台写第一篇</a>
+            )}
+          </div>
+        )}
+
+        {featuredPosts.length > 1 && (
+          <div class="relative z-10 px-6 pb-4 flex items-center justify-end gap-1.5 pointer-events-auto">
+            {featuredPosts.map((_, idx) => (
+              <button
+                type="button"
+                data-featured-dot={idx}
+                aria-label={`切换到第 ${idx + 1} 篇`}
+                class:list={[
+                  'h-1.5 rounded-full transition-all cursor-pointer',
+                  idx === 0 ? 'w-5 bg-sakura-400' : 'w-1.5 bg-white/45 dark:bg-white/30',
+                ]}
+              ></button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <!-- 右侧嵌套：照片墙 + (碎碎念 / 日夜切换) -->
+      <div class="lg:col-span-7 flex flex-col gap-5">
+        <a
+          href="/photowall"
+          class="bento-card bento-card-hover overflow-hidden relative h-44 sm:h-48 p-6 flex flex-col justify-end group"
+        >
+          {coverPhoto ? (
+            <>
+              <img src={coverPhoto.url} alt={coverPhoto.title} class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              <div class="absolute inset-0 bg-linear-to-t from-black/65 via-black/20 to-transparent"></div>
+            </>
+          ) : (
+            <div class="absolute inset-0 bg-linear-to-br from-sakura-400/18 via-transparent to-sakura-200/20"></div>
+          )}
+          <div class:list={['relative flex items-end justify-between gap-4', coverPhoto ? 'on-image' : 'text-ink-900 dark:text-white']}>
+            <div>
+              <span class="text-xs tracking-[0.18em] uppercase opacity-80 inline-flex items-center gap-1.5">
+                <Image class="w-3.5 h-3.5" /> Photowall
+              </span>
+              <h2 class="mt-1 text-xl sm:text-2xl">光影画廊</h2>
+              <p class="mt-0.5 text-xs sm:text-sm opacity-80">
+                {coverPhoto ? coverPhoto.title : photos.length > 0 ? `共收录 ${photos.length} 张瞬间` : '记录生活中的风景与画面'}
+              </p>
+            </div>
+            <span class="text-xs opacity-80 group-hover:translate-x-1 transition-transform">进入画廊</span>
+          </div>
+        </a>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 flex-1">
+          <!-- 碎碎念轮播卡 -->
+          <div class="bento-card bento-card-hover p-5 flex flex-col justify-between min-h-[156px]">
+            <div class="flex items-center justify-between gap-2">
+              <a href="/moments" class="text-xs tracking-[0.18em] text-sakura-600 dark:text-sakura-300 inline-flex items-center gap-1.5">
+                <MessageCircleHeart class="w-3.5 h-3.5" /> 碎碎念
+              </a>
+              {latestMoments.length > 0 && (
+                <span id="moment-slide-date" class="text-[11px] font-mono text-ink-400">{latestMoments[0].date}</span>
+              )}
+            </div>
+
+            <a href="/moments" class="my-2 block">
+              {latestMoments.length > 0 ? (
+                <p id="moment-slide-text" class="text-sm text-ink-700 dark:text-ink-100 line-clamp-3 leading-relaxed">
+                  {latestMoments[0].text || '（暂无文字）'}
+                </p>
+              ) : (
+                <p class="text-sm text-ink-400">还没有碎碎念</p>
+              )}
+            </a>
+
+            <div class="flex items-center justify-between">
+              <a href="/moments" class="text-xs text-ink-500 dark:text-ink-300 hover:text-sakura-500 transition-colors">查看全部</a>
+              {latestMoments.length > 1 && (
+                <div class="flex items-center gap-1.5">
+                  {latestMoments.map((_, idx) => (
+                    <button
+                      type="button"
+                      data-moment-dot={idx}
+                      aria-label={`碎碎念 ${idx + 1}`}
+                      class:list={[
+                        'h-1.5 rounded-full transition-all cursor-pointer',
+                        idx === 0 ? 'w-4 bg-sakura-400' : 'w-1.5 bg-ink-300 dark:bg-white/25',
+                      ]}
+                    ></button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <!-- 日夜主题切换 Bento 卡 -->
+          <button
+            type="button"
+            data-theme-toggle
+            class="bento-card bento-card-hover p-5 flex flex-col items-center justify-center text-center min-h-[156px] cursor-pointer"
+          >
+            <div class="w-12 h-12 rounded-full bg-sakura-500/15 dark:bg-amber-400/15 flex items-center justify-center text-sakura-500 dark:text-amber-300 mb-3">
+              <Sun class="w-6 h-6 dark:hidden" />
+              <Moon class="w-6 h-6 hidden dark:block" />
+            </div>
+            <p class="text-base text-ink-900 dark:text-white">
+              <span class="dark:hidden">日间模式</span>
+              <span class="hidden dark:inline">夜间模式</span>
+            </p>
+            <p class="mt-1 text-xs text-ink-500 dark:text-ink-300">
+              <span class="dark:hidden">落樱微风的午后</span>
+              <span class="hidden dark:inline">流萤微亮的夜空</span>
+            </p>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 下方最近文章列表 -->
+    <section class="pt-6">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="section-label">最近更新</h2>
+        {allPosts.length > 0 && (
+          <a href="/archives" class="text-sm text-ink-500 dark:text-ink-300 hover:text-sakura-500 transition-colors">
+            全部 {allPosts.length} 篇
+          </a>
+        )}
+      </div>
+
+      {recentPosts.length === 0 ? (
+        <p class="bento-card p-10 text-center text-sm text-ink-500 dark:text-ink-300">
+          还没有文章。{isDev && <a href="/admin" class="ml-1 link-accent">前往控制台撰写</a>}
+        </p>
+      ) : (
+        <div class="space-y-5">
+          {recentPosts.map((post, idx) => <PostCard post={post} flip={idx % 2 === 1} />)}
+        </div>
+      )}
+    </section>
+
+    <GiscusComments boxed />
+  </div>
+</BaseLayout>
+
+<script define:vars={{ featuredPosts, latestMoments, sigPool }}>
+  (() => {
+    const initHome = () => {
+      if (!document.getElementById('typewriter-text')) return;
+
+      // 1. 打字机签名循环（音乐播放带歌词时让位给实时歌词）
+      let lyricActive = false;
+      if (window.__homeTwTimer) clearTimeout(window.__homeTwTimer);
+      const twEl = document.getElementById('typewriter-text');
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (twEl && sigPool.length > 1 && !reduced) {
+        let lineIdx = 0;
+        let charIdx = sigPool[0].length;
+        let deleting = true;
+        const step = () => {
+          if (!document.getElementById('typewriter-text')) return;
+          if (lyricActive) {
+            window.__homeTwTimer = setTimeout(step, 800);
+            return;
+          }
+          const full = sigPool[lineIdx] || '';
+          if (deleting) {
+            charIdx--;
+            twEl.textContent = full.slice(0, Math.max(0, charIdx));
+            if (charIdx <= 0) {
+              deleting = false;
+              lineIdx = (lineIdx + 1) % sigPool.length;
+              window.__homeTwTimer = setTimeout(step, 350);
+              return;
+            }
+            window.__homeTwTimer = setTimeout(step, 45);
+          } else {
+            charIdx++;
+            twEl.textContent = full.slice(0, charIdx);
+            if (charIdx >= full.length) {
+              deleting = true;
+              window.__homeTwTimer = setTimeout(step, 2600);
+              return;
+            }
+            window.__homeTwTimer = setTimeout(step, 85);
+          }
+        };
+        window.__homeTwTimer = setTimeout(step, 2400);
+      }
+
+      // 2. 精选文章轮播
+      if (window.__homeFeaturedTimer) clearInterval(window.__homeFeaturedTimer);
+      const fDots = Array.from(document.querySelectorAll('[data-featured-dot]'));
+      if (featuredPosts.length > 1 && fDots.length) {
+        let fIdx = 0;
+        const showPost = (i) => {
+          fIdx = (i + featuredPosts.length) % featuredPosts.length;
+          const p = featuredPosts[fIdx];
+          const link = document.getElementById('featured-link');
+          const bg = document.getElementById('featured-bg');
+          const scrim = document.getElementById('featured-scrim');
+          const date = document.getElementById('featured-date');
+          const title = document.getElementById('featured-title');
+          const desc = document.getElementById('featured-desc');
+          if (link) link.setAttribute('href', `/posts/${p.slug}`);
+          if (bg) bg.style.backgroundImage = p.cover ? `url('${p.cover}')` : '';
+          if (scrim) {
+            scrim.className = p.cover
+              ? 'absolute inset-0 bg-linear-to-t from-black/75 via-black/30 to-black/10 transition-colors'
+              : 'absolute inset-0 bg-linear-to-br from-sakura-500/20 via-transparent to-sakura-300/15 transition-colors';
+          }
+          if (date) {
+            date.textContent = p.date;
+            date.className = `font-mono ${p.cover ? 'text-white/80' : 'text-ink-500 dark:text-ink-300'}`;
+          }
+          if (title) {
+            title.textContent = p.title;
+            title.className = `mt-3 text-xl sm:text-2xl leading-snug line-clamp-2 ${p.cover ? 'text-white' : 'text-ink-900 dark:text-white'}`;
+          }
+          if (desc) {
+            desc.textContent = p.description || '';
+            desc.className = `mt-2 text-sm line-clamp-2 ${p.cover ? 'text-white/80' : 'text-ink-600 dark:text-ink-300'}`;
+          }
+          fDots.forEach((d, k) => {
+            d.className = `h-1.5 rounded-full transition-all cursor-pointer ${k === fIdx ? 'w-5 bg-sakura-400' : 'w-1.5 bg-white/45 dark:bg-white/30'}`;
+          });
+        };
+        fDots.forEach((d, k) => (d.onclick = (e) => { e.preventDefault(); e.stopPropagation(); showPost(k); }));
+        window.__homeFeaturedTimer = setInterval(() => showPost(fIdx + 1), 6000);
+      }
+
+      // 3. 碎碎念轮播
+      if (window.__homeMomentTimer) clearInterval(window.__homeMomentTimer);
+      const mDots = Array.from(document.querySelectorAll('[data-moment-dot]'));
+      if (latestMoments.length > 1 && mDots.length) {
+        let mIdx = 0;
+        const showMoment = (i) => {
+          mIdx = (i + latestMoments.length) % latestMoments.length;
+          const m = latestMoments[mIdx];
+          const textEl = document.getElementById('moment-slide-text');
+          const dateEl = document.getElementById('moment-slide-date');
+          if (textEl) textEl.textContent = m.text || '（暂无文字）';
+          if (dateEl) dateEl.textContent = m.date;
+          mDots.forEach((d, k) => {
+            d.className = `h-1.5 rounded-full transition-all cursor-pointer ${k === mIdx ? 'w-4 bg-sakura-400' : 'w-1.5 bg-ink-300 dark:bg-white/25'}`;
+          });
+        };
+        mDots.forEach((d, k) => (d.onclick = () => showMoment(k)));
+        window.__homeMomentTimer = setInterval(() => showMoment(mIdx + 1), 5000);
+      }
+
+      // 4. 联动全局音乐播放器
+      const fmtTime = (sec) => {
+        if (!Number.isFinite(sec) || sec <= 0) return '00:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      };
+      const syncMusicUi = (state) => {
+        if (!state) return;
+        lyricActive = Boolean(state.playing && state.currentLyric);
+        if (twEl && lyricActive) {
+          twEl.textContent = state.currentLyric;
+        }
+        if (!state.track) return;
+        const titleEl = document.getElementById('bento-music-title');
+        const artistEl = document.getElementById('bento-music-artist');
+        const coverEl = document.getElementById('bento-music-cover');
+        const iconEl = document.getElementById('bento-music-icon');
+        const playEl = document.getElementById('bento-play-icon');
+        const pauseEl = document.getElementById('bento-pause-icon');
+        const curEl = document.getElementById('bento-music-cur');
+        const durEl = document.getElementById('bento-music-dur');
+        const seekEl = document.getElementById('bento-music-seek');
+        if (titleEl) titleEl.textContent = state.track.title;
+        if (artistEl) artistEl.textContent = state.track.artist;
+        if (coverEl) {
+          if (state.track.cover) {
+            if (coverEl.getAttribute('src') !== state.track.cover) coverEl.src = state.track.cover;
+            coverEl.classList.remove('hidden');
+            iconEl?.classList.add('hidden');
+          } else {
+            coverEl.classList.add('hidden');
+            iconEl?.classList.remove('hidden');
+          }
+          coverEl.classList.toggle('animate-[spin-slow_14s_linear_infinite]', state.playing);
+        }
+        if (iconEl) iconEl.classList.toggle('animate-[spin-slow_14s_linear_infinite]', state.playing);
+        playEl?.classList.toggle('hidden', state.playing);
+        pauseEl?.classList.toggle('hidden', !state.playing);
+        if (curEl) curEl.textContent = fmtTime(state.currentTime);
+        if (durEl) durEl.textContent = fmtTime(state.duration);
+        if (seekEl && state.duration > 0) seekEl.value = String((state.currentTime / state.duration) * 100);
+      };
+
+      document.getElementById('bento-music-toggle')?.addEventListener('click', () => window.__musicPlayer?.toggle());
+      document.getElementById('bento-music-prev')?.addEventListener('click', () => window.__musicPlayer?.prev());
+      document.getElementById('bento-music-next')?.addEventListener('click', () => window.__musicPlayer?.next());
+      document.getElementById('bento-music-seek')?.addEventListener('input', (e) => {
+        window.__musicPlayer?.seek(Number(e.target.value) / 100);
+      });
+      if (window.__musicPlayer) syncMusicUi(window.__musicPlayer.getState());
+      if (window.__homeMusicHandler) window.removeEventListener('music-state', window.__homeMusicHandler);
+      window.__homeMusicHandler = (e) => syncMusicUi(e.detail);
+      window.addEventListener('music-state', window.__homeMusicHandler);
+    };
+
+    document.addEventListener('astro:page-load', initHome);
+  })();
+</script>

@@ -1,0 +1,240 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import GiscusComments from '../components/GiscusComments.astro';
+import { getPublishedPosts, countTags, formatDate } from '../utils/posts';
+import { Archive, Search, List, LayoutGrid } from '@lucide/astro';
+
+const posts = await getPublishedPosts();
+const tags = countTags(posts);
+
+const byYear = new Map<number, typeof posts>();
+for (const p of posts) {
+  const y = p.data.pubDate.getFullYear();
+  if (!byYear.has(y)) byYear.set(y, []);
+  byYear.get(y)!.push(p);
+}
+const years = [...byYear.entries()].sort((a, b) => b[0] - a[0]);
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<BaseLayout title="归档" description="全部文章与标签归档">
+  <div class="max-w-4xl mx-auto space-y-6 rise">
+    <section class="bento-card p-6 sm:p-8 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="section-label">Timeline</span>
+          <h1 class="mt-2 text-2xl sm:text-3xl text-ink-900 dark:text-white inline-flex items-center gap-2.5">
+            <Archive class="w-6 h-6 text-sakura-500" />
+            文章归档
+          </h1>
+          <p class="mt-1 text-sm text-ink-500 dark:text-ink-300">共 {posts.length} 篇文章</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" data-view-mode="timeline" class="view-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm bg-sakura-500 text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+            <List class="w-3.5 h-3.5" /> 时间轴
+          </button>
+          <button type="button" data-view-mode="grid" class="view-btn glass-pill px-3.5 py-1.5 rounded-full text-xs sm:text-sm text-ink-600 dark:text-ink-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+            <LayoutGrid class="w-3.5 h-3.5" /> 网格
+          </button>
+        </div>
+      </div>
+
+      <div class="relative">
+        <Search class="w-4 h-4 text-ink-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          id="archive-search"
+          type="search"
+          placeholder="在归档中筛选标题或标签…"
+          class="w-full glass-pill rounded-2xl pl-10 pr-4 py-2.5 text-sm outline-none text-ink-900 dark:text-white placeholder:text-ink-400 focus:border-sakura-400"
+        />
+      </div>
+
+      {tags.length > 0 && (
+        <div class="flex flex-wrap gap-2" id="tag-filter">
+          <button type="button" data-tag="" class="tag-btn is-on">全部</button>
+          {tags.map(([tag, count]) => (
+            <button type="button" data-tag={tag} class="tag-btn">
+              {tag}<span class="ml-1 text-xs opacity-65">{count}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+
+    <!-- 时间轴视图 -->
+    <div id="archive-timeline" class="bento-card px-6 py-8 sm:px-10 sm:py-10">
+      {years.length === 0 && <p class="text-center text-ink-500 dark:text-ink-300 text-sm">还没有文章。</p>}
+      {years.map(([year, list]) => (
+        <section class="year-group mb-10 last:mb-0">
+          <h2 class="flex items-baseline gap-3 mb-4">
+            <span class="text-2xl sm:text-3xl text-ink-900 dark:text-white font-mono">{year}</span>
+            <span class="year-count text-sm text-ink-400">{list.length} 篇</span>
+          </h2>
+          <ul class="border-l hairline ml-2">
+            {list.map((p) => (
+              <li
+                class="archive-item relative pl-6 py-2.5"
+                data-tags={JSON.stringify(p.data.tags)}
+                data-hay={`${p.data.title} ${p.data.description} ${p.data.tags.join(' ')}`.toLowerCase()}
+              >
+                <span class="absolute -left-[4px] top-[1.1rem] w-[7px] h-[7px] rounded-full bg-sakura-300 dark:bg-sakura-400"></span>
+                <a href={`/posts/${p.id}`} class="group flex flex-col sm:flex-row sm:items-baseline gap-x-5 gap-y-0.5">
+                  <time class="font-mono text-sm text-ink-400 shrink-0">{pad(p.data.pubDate.getMonth() + 1)}-{pad(p.data.pubDate.getDate())}</time>
+                  <span class="text-[1.05rem] text-ink-800 dark:text-ink-100 group-hover:text-sakura-500 transition-colors">{p.data.title}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <p id="archive-empty-tl" class="hidden text-center text-ink-500 dark:text-ink-300 text-sm">没有匹配的文章。</p>
+    </div>
+
+    <!-- 网格视图 -->
+    <div id="archive-grid" class="hidden grid-cols-1 sm:grid-cols-2 gap-5">
+      {posts.map((p) => (
+        <a
+          href={`/posts/${p.id}`}
+          data-grid-item
+          data-tags={JSON.stringify(p.data.tags)}
+          data-hay={`${p.data.title} ${p.data.description} ${p.data.tags.join(' ')}`.toLowerCase()}
+          class="bento-card bento-card-hover overflow-hidden flex flex-col group"
+        >
+          {p.data.cover && (
+            <div class="aspect-[16/9] overflow-hidden bg-ink-100 dark:bg-ink-900">
+              <img src={p.data.cover} alt="" loading="lazy" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+            </div>
+          )}
+          <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
+            <div>
+              <span class="font-mono text-xs text-ink-400">{formatDate(p.data.pubDate)}</span>
+              <h3 class="mt-1.5 text-lg text-ink-900 dark:text-white group-hover:text-sakura-500 transition-colors line-clamp-2">{p.data.title}</h3>
+              {p.data.description && <p class="mt-2 text-xs sm:text-sm text-ink-500 dark:text-ink-300 line-clamp-2">{p.data.description}</p>}
+            </div>
+            {p.data.tags.length > 0 && (
+              <div class="mt-3 flex flex-wrap gap-2 text-xs text-sakura-600 dark:text-sakura-300">
+                {p.data.tags.map((t) => <span>#{t}</span>)}
+              </div>
+            )}
+          </div>
+        </a>
+      ))}
+      <p id="archive-empty-grid" class="hidden sm:col-span-2 bento-card p-10 text-center text-ink-500 dark:text-ink-300 text-sm">没有匹配的文章。</p>
+    </div>
+
+    <GiscusComments boxed />
+  </div>
+</BaseLayout>
+
+<style>
+  .tag-btn {
+    padding: 0.3rem 0.85rem;
+    border-radius: 9999px;
+    font-size: 0.85rem;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--card-bg) 72%, transparent);
+    color: var(--color-ink-600);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  :global(.dark) .tag-btn {
+    color: var(--color-ink-200);
+  }
+  .tag-btn:hover {
+    border-color: var(--color-sakura-300);
+    color: var(--color-sakura-600);
+  }
+  .tag-btn.is-on {
+    background: var(--color-sakura-500);
+    border-color: var(--color-sakura-500);
+    color: #fff;
+  }
+</style>
+
+<script>
+  function initArchive() {
+    const tagBox = document.getElementById('tag-filter');
+    const searchInput = document.getElementById('archive-search') as HTMLInputElement | null;
+    const timelineEl = document.getElementById('archive-timeline');
+    const gridEl = document.getElementById('archive-grid');
+    const viewBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-view-mode]'));
+    const buttons = tagBox ? Array.from(tagBox.querySelectorAll<HTMLButtonElement>('.tag-btn')) : [];
+    const tlItems = Array.from(document.querySelectorAll<HTMLElement>('.archive-item'));
+    const gridItems = Array.from(document.querySelectorAll<HTMLElement>('[data-grid-item]'));
+    const groups = Array.from(document.querySelectorAll<HTMLElement>('.year-group'));
+    const emptyTl = document.getElementById('archive-empty-tl');
+    const emptyGrid = document.getElementById('archive-empty-grid');
+
+    if (!timelineEl || !gridEl) return;
+
+    let activeTag = new URLSearchParams(location.search).get('tag') || '';
+    let query = '';
+
+    const setView = (mode: string) => {
+      const isGrid = mode === 'grid';
+      timelineEl.classList.toggle('hidden', isGrid);
+      gridEl.classList.toggle('hidden', !isGrid);
+      gridEl.classList.toggle('grid', isGrid);
+      viewBtns.forEach((b) => {
+        const on = b.dataset.viewMode === mode;
+        b.classList.toggle('bg-sakura-500', on);
+        b.classList.toggle('text-white', on);
+        b.classList.toggle('glass-pill', !on);
+        b.classList.toggle('text-ink-600', !on);
+        b.classList.toggle('dark:text-ink-200', !on);
+      });
+    };
+
+    const apply = () => {
+      buttons.forEach((b) => b.classList.toggle('is-on', (b.dataset.tag || '') === activeTag));
+      const q = query.trim().toLowerCase();
+
+      const match = (el: HTMLElement) => {
+        const tags: string[] = JSON.parse(el.dataset.tags || '[]');
+        const hay = el.dataset.hay || '';
+        return (!activeTag || tags.includes(activeTag)) && (!q || hay.includes(q));
+      };
+
+      let tlTotal = 0;
+      tlItems.forEach((li) => li.classList.toggle('hidden', !match(li)));
+      groups.forEach((g) => {
+        const n = g.querySelectorAll('.archive-item:not(.hidden)').length;
+        tlTotal += n;
+        g.classList.toggle('hidden', n === 0);
+        const c = g.querySelector('.year-count');
+        if (c) c.textContent = `${n} 篇`;
+      });
+      emptyTl?.classList.toggle('hidden', tlTotal > 0 || tlItems.length === 0);
+
+      let gridTotal = 0;
+      gridItems.forEach((card) => {
+        const ok = match(card);
+        if (ok) gridTotal++;
+        card.classList.toggle('hidden', !ok);
+      });
+      emptyGrid?.classList.toggle('hidden', gridTotal > 0);
+
+      const url = new URL(location.href);
+      if (activeTag) url.searchParams.set('tag', activeTag);
+      else url.searchParams.delete('tag');
+      history.replaceState(history.state, '', url);
+    };
+
+    buttons.forEach((b) => {
+      b.onclick = () => {
+        activeTag = b.dataset.tag || '';
+        apply();
+      };
+    });
+    searchInput?.addEventListener('input', () => {
+      query = searchInput.value;
+      apply();
+    });
+    viewBtns.forEach((b) => (b.onclick = () => setView(b.dataset.viewMode || 'timeline')));
+
+    setView('timeline');
+    apply();
+  }
+  document.addEventListener('astro:page-load', initArchive);
+</script>
