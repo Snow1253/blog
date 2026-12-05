@@ -2,8 +2,10 @@
 title: test
 description: 测试
 pubDate: '2026-12-05 13:03:42'
-tags: []
+tags:
+  - test
 pinned: false
 draft: false
 ---
-test![3101040_19](/uploads/3101040_19-mx9y8gs6.jpg)
+test\
+勉强算是搭好了这个站，后续可能还会优化下吧![图片](/uploads/微信图片_20261205135623_84_2-mxa02jxg.jpg)

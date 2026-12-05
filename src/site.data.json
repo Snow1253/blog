@@ -8,16 +8,15 @@
   "description": "",
   "author": "SnowRain",
   "bio": "一个普通的大一新生",
-  "avatar": "/avatar.svg",
-  "favicon": "/avatar.svg",
-  "wallpaperDay": "/uploads/Tutorial_00002_-mx966d2h.png",
-  "wallpaperNight": "/uploads/艾玛-mx93xwvo.jpg",
+  "avatar": "/uploads/微信图片_20261205135419_83_2-mx9zztgb.jpg",
+  "favicon": "/uploads/微信图片_20261205135419_83_2-mx9zzyxj.jpg",
+  "wallpaperDay": "/uploads/艾玛-mx9y8ta3.jpg",
+  "wallpaperNight": "/uploads/艾玛-mx9y8ta3.jpg",
   "buildDate": "2026-12-04T22:00:00",
   "palette": "sakura",
   "enableParticles": true,
   "signatureLines": [
-    "欢迎来到 SnowRain 的小窝",
-    "写点代码、记点日常"
+    "欢迎来到 SnowRain 的小窝"
   ],
   "danmaku": {
     "enabled": true,
@@ -31,7 +30,7 @@
   "mascot": {
     "enabled": true,
     "name": "小看板",
-    "image": "/avatar.svg",
+    "image": "/uploads/微信图片_20261205135419_83_2-mx9zzyxj.jpg",
     "quotes": [
       "欢迎来玩，点右上角可以切换日夜主题。",
       "按 Ctrl + K 可以随时全站搜索文章。",
@@ -69,18 +68,18 @@
   ],
   "photos": [
     {
-      "id": "photo-mx9y8ta5",
-      "title": "艾玛",
+      "id": "photo-mxa02jxj",
+      "title": "ema",
       "description": "",
-      "url": "/uploads/艾玛-mx9y8ta3.jpg",
+      "url": "/uploads/微信图片_20261205135623_84_2-mxa02jxg.jpg",
       "date": "2026-12-05",
       "category": ""
     },
     {
-      "id": "photo-mx9y8t9f",
-      "title": "3101040_19",
+      "id": "photo-mx9y8ta5",
+      "title": "艾玛",
       "description": "",
-      "url": "/uploads/3101040_19-mx9y8t9d.jpg",
+      "url": "/uploads/艾玛-mx9y8ta3.jpg",
       "date": "2026-12-05",
       "category": ""
     }
