@@ -85,8 +85,14 @@ async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { 'Content-Type': 'application/json' },
     ...init,
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || `请求失败 (${res.status})`);
+  const text = await res.text();
+  let data: any = null;
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    throw new Error('本地后台接口未就绪，请重启一次本地服务（关闭旧窗口后再双击「打开博客控制台.bat」）');
+  }
+  if (!res.ok) throw new Error(data?.error || `请求失败 (${res.status})`);
   return data as T;
 }
 
