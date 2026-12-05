@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { PALETTES } from '../utils/palettes';
-import { Settings, FileText, MessageCircleHeart, BookOpen, Image, FolderGit2, Camera, Lock, Plus, Save, Trash2, ExternalLink, Upload, Images, X } from '@lucide/astro';
+import { Settings, FileText, MessageCircleHeart, BookOpen, Image, FolderGit2, Camera, Lock, Plus, Save, Trash2, ExternalLink, Upload, Images, X, CloudUpload } from '@lucide/astro';
 
 const isDev = import.meta.env.DEV;
 ---
@@ -28,7 +28,15 @@ const isDev = import.meta.env.DEV;
           </p>
         </div>
 
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="admin-publish-btn"
+            class="px-3.5 py-2 rounded-full text-xs sm:text-sm bg-emerald-500 hover:bg-emerald-600 text-white shadow inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            title="先保存当前页面修改，再自动提交并推送到 GitHub / Cloudflare Pages"
+          >
+            <CloudUpload class="w-4 h-4" /> <span>保存并发布到云端</span>
+          </button>
           <button type="button" data-admin-tab="settings" class="px-3.5 py-2 rounded-full text-xs sm:text-sm bg-sakura-500 text-white shadow inline-flex items-center gap-1.5 cursor-pointer">
             <Settings class="w-4 h-4" /> 站点设置
           </button>

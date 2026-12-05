@@ -8,8 +8,8 @@ import { localAdminPlugin } from './src/admin/localAdminPlugin.mjs';
 
 // https://astro.build/config
 export default defineConfig({
-  // 部署到线上后，请改成你的真实域名（用于 RSS 与 Sitemap）
-  site: 'https://example.com',
+  // 正式上线域名（用于 RSS 与友链本站信息）
+  site: 'https://snowrain.pages.dev',
   vite: {
     plugins: [tailwindcss(), localAdminPlugin()],
   },

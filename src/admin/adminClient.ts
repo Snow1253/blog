@@ -993,34 +993,37 @@ export function initAdminConsole() {
     };
   });
 
-  document.getElementById('post-save-btn')?.addEventListener('click', async () => {
+  const savePostForm = async () => {
     const title = val('post-title').trim();
-    if (!title) return toast('请先填写文章标题');
-    const slug = val('post-slug').trim() || `post-${Date.now().toString(36)}`;
-    try {
-      const res = await apiJson<{ slug: string }>('/posts', {
-        method: 'POST',
-        body: JSON.stringify({
-          originalSlug: activePost?.originalSlug,
-          slug,
-          title,
-          description: val('post-desc').trim(),
-          pubDate: val('post-date').trim(),
-          cover: val('post-cover').trim(),
-          tags: val('post-tags').split(/[,，]/).map((t) => t.trim()).filter(Boolean),
-          pinned: checked('post-pinned'),
-          draft: checked('post-draft'),
-          content: val('post-content'),
-        }),
-      });
-      await loadPosts();
-      const updated = posts.find((p) => p.slug === res.slug) || null;
-      selectPost(updated);
-      renderPostsList();
-      toast('文章已保存');
-    } catch (err: any) {
-      toast(`保存失败：${err.message}`);
+    if (!title) {
+      toast('请先填写文章标题');
+      return;
     }
+    const slug = val('post-slug').trim() || `post-${Date.now().toString(36)}`;
+    const res = await apiJson<{ slug: string }>('/posts', {
+      method: 'POST',
+      body: JSON.stringify({
+        originalSlug: activePost?.originalSlug,
+        slug,
+        title,
+        description: val('post-desc').trim(),
+        pubDate: val('post-date').trim(),
+        cover: val('post-cover').trim(),
+        tags: val('post-tags').split(/[,，]/).map((t) => t.trim()).filter(Boolean),
+        pinned: checked('post-pinned'),
+        draft: checked('post-draft'),
+        content: val('post-content'),
+      }),
+    });
+    await loadPosts();
+    const updated = posts.find((p) => p.slug === res.slug) || null;
+    selectPost(updated);
+    renderPostsList();
+    toast('文章已保存');
+  };
+
+  document.getElementById('post-save-btn')?.addEventListener('click', () => {
+    savePostForm().catch((err: any) => toast(`保存失败：${err.message}`));
   });
 
   document.getElementById('post-delete-btn')?.addEventListener('click', async () => {
@@ -1157,30 +1160,33 @@ export function initAdminConsole() {
   bindDropAndPasteImages('moment-images', (items) => appendMomentImages(items.map((x) => x.url)));
   bindDropAndPasteImages('moment-content', (items) => appendMomentImages(items.map((x) => x.url)));
 
-  document.getElementById('moment-save-btn')?.addEventListener('click', async () => {
+  const saveMomentForm = async () => {
     const content = val('moment-content').trim();
-    if (!content) return toast('写点内容再保存吧');
-    const slug = val('moment-slug').trim() || `moment-${Date.now().toString(36)}`;
-    try {
-      const res = await apiJson<{ slug: string }>('/moments', {
-        method: 'POST',
-        body: JSON.stringify({
-          originalSlug: activeMoment?.originalSlug,
-          slug,
-          pubDate: val('moment-date').trim(),
-          mood: val('moment-mood').trim(),
-          location: val('moment-location').trim(),
-          images: val('moment-images').split('\n').map((u) => u.trim()).filter(Boolean),
-          content,
-        }),
-      });
-      await loadMoments();
-      selectMoment(moments.find((m) => m.slug === res.slug) || null);
-      renderMomentsList();
-      toast('碎碎念已发布');
-    } catch (err: any) {
-      toast(`保存失败：${err.message}`);
+    if (!content) {
+      toast('写点内容再保存吧');
+      return;
     }
+    const slug = val('moment-slug').trim() || `moment-${Date.now().toString(36)}`;
+    const res = await apiJson<{ slug: string }>('/moments', {
+      method: 'POST',
+      body: JSON.stringify({
+        originalSlug: activeMoment?.originalSlug,
+        slug,
+        pubDate: val('moment-date').trim(),
+        mood: val('moment-mood').trim(),
+        location: val('moment-location').trim(),
+        images: val('moment-images').split('\n').map((u) => u.trim()).filter(Boolean),
+        content,
+      }),
+    });
+    await loadMoments();
+    selectMoment(moments.find((m) => m.slug === res.slug) || null);
+    renderMomentsList();
+    toast('碎碎念已发布');
+  };
+
+  document.getElementById('moment-save-btn')?.addEventListener('click', () => {
+    saveMomentForm().catch((err: any) => toast(`保存失败：${err.message}`));
   });
 
   document.getElementById('moment-delete-btn')?.addEventListener('click', async () => {
@@ -1221,16 +1227,16 @@ export function initAdminConsole() {
     openAssetPicker((url) => insertMarkdownImages('about-content', [{ name: '图片', url }], renderAboutPreview));
   });
   bindDropAndPasteImages('about-content', (items) => insertMarkdownImages('about-content', items, renderAboutPreview));
-  document.getElementById('about-save-btn')?.addEventListener('click', async () => {
-    try {
-      await apiJson('/about', {
-        method: 'POST',
-        body: JSON.stringify({ content: val('about-content') }),
-      });
-      toast('关于页已保存');
-    } catch (err: any) {
-      toast(`保存失败：${err.message}`);
-    }
+  const saveAboutForm = async () => {
+    await apiJson('/about', {
+      method: 'POST',
+      body: JSON.stringify({ content: val('about-content') }),
+    });
+    toast('关于页已保存');
+  };
+
+  document.getElementById('about-save-btn')?.addEventListener('click', () => {
+    saveAboutForm().catch((err: any) => toast(`保存失败：${err.message}`));
   });
 
   // --- 5. 素材库 ---
@@ -1327,6 +1333,45 @@ export function initAdminConsole() {
     toast('图片上传完成');
   });
 
+  const saveCurrentTab = async () => {
+    if (activeTab === 'settings') {
+      await saveConfigPayload('站点配置已保存');
+    } else if (activeTab === 'photos') {
+      await saveConfigPayload('照片墙已保存');
+    } else if (activeTab === 'projects') {
+      await saveConfigPayload('项目列表已保存');
+    } else if (activeTab === 'posts') {
+      if (val('post-title').trim()) {
+        await savePostForm();
+      }
+    } else if (activeTab === 'moments') {
+      if (val('moment-content').trim()) {
+        await saveMomentForm();
+      }
+    } else if (activeTab === 'about') {
+      await saveAboutForm();
+    }
+  };
+
+  const publishBtn = document.getElementById('admin-publish-btn') as HTMLButtonElement | null;
+  publishBtn?.addEventListener('click', async () => {
+    if (!publishBtn) return;
+    const labelEl = publishBtn.querySelector('span');
+    publishBtn.disabled = true;
+    if (labelEl) labelEl.textContent = '发布中…';
+    try {
+      await saveCurrentTab();
+      toast('正在同步到 GitHub 与 Cloudflare Pages…');
+      const res = await apiJson<{ message: string }>('/publish', { method: 'POST' });
+      toast(res.message || '发布完成');
+    } catch (err: any) {
+      toast(`发布失败：${err.message}`);
+    } finally {
+      publishBtn.disabled = false;
+      if (labelEl) labelEl.textContent = '保存并发布到云端';
+    }
+  });
+
   const onAdminKeydown = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && !document.getElementById('asset-picker-modal')?.classList.contains('hidden')) {
       closeAssetPicker();
@@ -1335,16 +1380,7 @@ export function initAdminConsole() {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       if (!document.getElementById('admin-root')) return;
       e.preventDefault();
-      const saveMap: Record<string, string> = {
-        settings: 'cfg-save-btn',
-        posts: 'post-save-btn',
-        moments: 'moment-save-btn',
-        photos: 'photos-save-btn',
-        projects: 'projects-save-btn',
-        about: 'about-save-btn',
-      };
-      const btnId = saveMap[activeTab];
-      if (btnId) document.getElementById(btnId)?.click();
+      saveCurrentTab().catch((err: any) => toast(`保存失败：${err.message}`));
     }
   };
   document.addEventListener('keydown', onAdminKeydown);

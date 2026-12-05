@@ -1,6 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import matter from 'gray-matter';
+
+const execFileAsync = promisify(execFile);
 
 const ALLOWED_IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.avif']);
 const MIME_TO_EXT = {
@@ -369,6 +373,42 @@ export function localAdminPlugin() {
               kind: 'song',
               vipRestricted,
               track: { title, artist, cover, src, ...(lrc ? { lrc } : {}) },
+            });
+          }
+
+          // 7. 一键提交并推送到 GitHub（触发 Cloudflare Pages 自动部署）
+          if (route === '/publish' && method === 'POST') {
+            const runGit = (args) =>
+              execFileAsync('git', args, { cwd: rootDir, timeout: 60000, windowsHide: true });
+
+            const { stdout: statusOut } = await runGit(['status', '--porcelain']);
+            const hasChanges = Boolean(statusOut.trim());
+            if (hasChanges) {
+              await runGit(['add', '-A']);
+              await runGit(['commit', '-m', `update: ${formatDateString()}`]);
+            }
+
+            let ahead = 0;
+            try {
+              const { stdout: countOut } = await runGit(['rev-list', '--count', '@{u}..HEAD']);
+              ahead = Number(countOut.trim()) || 0;
+            } catch {
+              ahead = 1;
+            }
+
+            if (ahead === 0 && !hasChanges) {
+              return sendJson(res, 200, {
+                success: true,
+                changed: false,
+                message: '云端已是最新，没有需要发布的新改动',
+              });
+            }
+
+            await runGit(['-c', 'http.version=HTTP/1.1', 'push', 'origin', 'main']);
+            return sendJson(res, 200, {
+              success: true,
+              changed: true,
+              message: '已推送到 GitHub！Cloudflare Pages 约 1 分钟内自动更新线上站',
             });
           }
 
