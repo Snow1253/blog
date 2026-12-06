@@ -19,7 +19,7 @@
     "欢迎来到 SnowRain 的小窝"
   ],
   "danmaku": {
-    "enabled": true,
+    "enabled": false,
     "items": [
       "想成为人类...",
       "没能成为人..."
