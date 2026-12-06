@@ -1,4 +1,4 @@
-﻿﻿param(
+﻿param(
   [ValidateSet('open', 'publish')]
   [string]$Action = 'open'
 )
@@ -8,35 +8,37 @@ $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
-function Test-PortOpen {
+function Test-LocalHostPort {
   param([int]$Port)
-  $client = New-Object System.Net.Sockets.TcpClient
-  try {
-    $iar = $client.BeginConnect('127.0.0.1', $Port, $null, $null)
-    $ok = $iar.AsyncWaitHandle.WaitOne(250, $false)
-    if ($ok -and $client.Connected) {
-      $client.EndConnect($iar)
-      return $true
+  foreach ($addr in @([System.Net.IPAddress]::Loopback, [System.Net.IPAddress]::IPv6Loopback)) {
+    $client = New-Object System.Net.Sockets.TcpClient($addr.AddressFamily)
+    try {
+      $iar = $client.BeginConnect($addr, $Port, $null, $null)
+      $ok = $iar.AsyncWaitHandle.WaitOne(200, $false)
+      if ($ok -and $client.Connected) {
+        $client.EndConnect($iar)
+        return $true
+      }
+    } catch {
+      # try next address family
+    } finally {
+      $client.Dispose()
     }
-    return $false
-  } catch {
-    return $false
-  } finally {
-    $client.Dispose()
   }
+  return $false
 }
 
 if ($Action -eq 'open') {
   $url = 'http://localhost:4321/admin'
-  if (-not (Test-PortOpen -Port 4321)) {
+  if (-not (Test-LocalHostPort -Port 4321)) {
     Write-Host '[1/2] 正在启动本地博客开发服务器，请稍候...' -ForegroundColor Cyan
     $cmdArgs = '/k title SnowRain 博客本地服务（使用期间请勿关闭） && cd /d "' + $Root + '" && npm run dev'
     Start-Process -FilePath 'cmd.exe' -ArgumentList $cmdArgs -WindowStyle Minimized | Out-Null
 
     $ready = $false
-    for ($i = 0; $i -lt 60; $i++) {
+    for ($i = 0; $i -lt 90; $i++) {
       Start-Sleep -Milliseconds 500
-      if (Test-PortOpen -Port 4321) {
+      if (Test-LocalHostPort -Port 4321) {
         $ready = $true
         break
       }
