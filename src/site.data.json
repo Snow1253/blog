@@ -13,19 +13,14 @@
   "wallpaperDay": "/uploads/艾玛-mx9y8ta3.jpg",
   "wallpaperNight": "/uploads/艾玛-mx9y8ta3.jpg",
   "buildDate": "2026-12-04T22:00:00",
-  "palette": "sakura",
+  "palette": "sky",
   "enableParticles": true,
   "signatureLines": [
     "欢迎来到 SnowRain 的小窝"
   ],
   "danmaku": {
     "enabled": true,
-    "items": [
-      "欢迎来到 SnowRain 的小站",
-      "今天也要保持好心情",
-      "记得多喝水，少熬夜",
-      "愿星光与好梦常伴"
-    ]
+    "items": []
   },
   "mascot": {
     "enabled": true,
