@@ -4,7 +4,7 @@
   "navSuffix": "の",
   "navAfter": "小窝",
   "motto": "",
-  "statusTag": "在校日常",
+  "statusTag": "摸鱼ing",
   "description": "",
   "author": "SnowRain",
   "bio": "一个普通的大一新生",
@@ -20,7 +20,10 @@
   ],
   "danmaku": {
     "enabled": true,
-    "items": []
+    "items": [
+      "想成为人类...",
+      "没能成为人..."
+    ]
   },
   "mascot": {
     "enabled": true,
