@@ -132,12 +132,12 @@ const danmakuItems = siteConfig.danmaku.enabled ? siteConfig.danmaku.items.slice
         data-danmaku-layer
         aria-hidden="true"
         transition:persist="danmaku"
-        class="hidden md:block fixed top-18 left-0 right-0 h-28 pointer-events-none z-30 overflow-hidden"
+        class="hidden md:block fixed top-18 left-0 right-0 h-24 pointer-events-none z-20 overflow-hidden"
       >
         {danmakuItems.map((text, idx) => (
           <span
-            class="danmaku-item absolute whitespace-nowrap px-3.5 py-1 rounded-full text-xs sm:text-sm font-medium tracking-wide select-none bg-white/80 dark:bg-[#141624]/75 text-ink-800 dark:text-white/95 border border-white/85 dark:border-white/15 shadow-sm"
-            style={`top: ${6 + (idx % 3) * 32}%; --duration: ${22 + (idx % 3) * 5}s; --delay: ${-idx * 4.5}s;`}
+            class="danmaku-item absolute whitespace-nowrap text-xs sm:text-sm text-white/85 dark:text-white/70 tracking-wider select-none"
+            style={`top: ${10 + (idx % 3) * 30}%; --duration: ${22 + (idx % 3) * 5}s; --delay: ${-idx * 4.5}s;`}
           >
             {text}
           </span>

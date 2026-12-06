@@ -346,6 +346,7 @@ html.dark .astro-code span {
 
 .danmaku-item {
   animation: danmaku-scroll var(--duration, 24s) linear var(--delay, 0s) infinite;
+  text-shadow: 0 1px 3px rgba(34, 29, 37, 0.38);
   will-change: transform;
 }
 
