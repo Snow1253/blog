@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import { resolvePostCover, postExcerpt, readingStats } from '../utils/posts';
 
 interface Props {
   post: CollectionEntry<'posts'>;
@@ -7,7 +8,10 @@ interface Props {
 }
 
 const { post, flip = false } = Astro.props;
-const { title, description, pubDate, cover, tags, pinned } = post.data;
+const { title, description, pubDate, tags, pinned } = post.data;
+const cover = resolvePostCover(post);
+const stats = readingStats(post.body);
+const summary = description || postExcerpt(post.body, 110);
 const url = `/posts/${post.id}`;
 const date = pubDate.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }).replaceAll('/', '-');
 ---
@@ -15,11 +19,11 @@ const date = pubDate.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-di
 <article
   class:list={[
     'post-card bento-card bento-card-hover group overflow-hidden',
-    cover && 'md:grid md:grid-cols-[40%_1fr] md:min-h-[210px]',
+    cover ? 'md:grid md:grid-cols-[38%_1fr] md:min-h-[210px]' : 'border-l-4 !border-l-sakura-400/75',
   ]}
 >
   {cover && (
-    <a href={url} class:list={['block overflow-hidden aspect-[16/9] md:aspect-auto', flip && 'md:order-2']} tabindex="-1" aria-hidden="true">
+    <a href={url} class:list={['block overflow-hidden aspect-[16/9] md:aspect-auto md:max-h-[240px]', flip && 'md:order-2']} tabindex="-1" aria-hidden="true">
       <img
         src={cover}
         alt=""
@@ -30,32 +34,38 @@ const date = pubDate.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-di
     </a>
   )}
 
-  <div class="p-6 sm:p-8 flex flex-col justify-center min-w-0">
-    <div class="flex items-center gap-3 text-sm text-ink-400 dark:text-ink-300">
-      <time datetime={pubDate.toISOString()} class="font-mono text-[0.8rem] tracking-wide">{date}</time>
-      {pinned && (
-        <span class="px-2 py-0.5 rounded-full text-xs bg-sakura-500/12 text-sakura-600 dark:text-sakura-300">置顶</span>
+  <div class="p-6 sm:p-7 flex flex-col justify-between gap-4 min-w-0">
+    <div>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-ink-400 dark:text-ink-300">
+        <time datetime={pubDate.toISOString()} class="font-mono text-[0.8rem] tracking-wide">{date}</time>
+        <span class="text-xs opacity-80">{stats.count} 字 · 约 {stats.minutes} 分钟</span>
+        {pinned && (
+          <span class="px-2 py-0.5 rounded-full text-xs bg-sakura-500/12 text-sakura-600 dark:text-sakura-300">置顶</span>
+        )}
+      </div>
+
+      <h3 class="mt-2 text-xl sm:text-[1.35rem] leading-snug text-ink-900 dark:text-white">
+        <a href={url} class="bg-[length:0_1px] bg-left-bottom bg-no-repeat bg-linear-to-r from-sakura-400 to-sakura-400 transition-[background-size] duration-300 group-hover:bg-[length:100%_1px]">
+          {title}
+        </a>
+      </h3>
+
+      {summary && (
+        <p class="mt-2.5 text-[0.95rem] leading-relaxed text-ink-500 dark:text-ink-300 line-clamp-2">{summary}</p>
       )}
     </div>
 
-    <h3 class="mt-2 text-xl sm:text-[1.35rem] leading-snug text-ink-900 dark:text-white">
-      <a href={url} class="bg-[length:0_1px] bg-left-bottom bg-no-repeat bg-linear-to-r from-sakura-400 to-sakura-400 transition-[background-size] duration-300 group-hover:bg-[length:100%_1px]">
-        {title}
-      </a>
-    </h3>
-
-    {description && (
-      <p class="mt-2.5 text-[0.95rem] leading-relaxed text-ink-500 dark:text-ink-300 line-clamp-2">{description}</p>
-    )}
-
-    {tags.length > 0 && (
-      <div class="mt-4 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+      <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs sm:text-sm">
         {tags.map((tag) => (
           <a href={`/archives?tag=${encodeURIComponent(tag)}`} class="text-ink-500 hover:text-sakura-500 dark:text-ink-300 transition-colors">
             #{tag}
           </a>
         ))}
       </div>
-    )}
+      <a href={url} class="text-xs sm:text-sm text-sakura-600 dark:text-sakura-300 group-hover:translate-x-0.5 transition-transform">
+        阅读全文 →
+      </a>
+    </div>
   </div>
 </article>

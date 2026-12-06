@@ -30,3 +30,29 @@ export function readingStats(body = '') {
   const count = cjk + words;
   return { count, minutes: Math.max(1, Math.round(count / 400)) };
 }
+
+/** 优先取 frontmatter 封面，否则自动提取正文中的第一张插图 */
+export function resolvePostCover(post: { data: { cover?: string }; body?: string }): string {
+  const explicit = String(post.data.cover || '').trim();
+  if (explicit) return explicit;
+  const body = String(post.body || '');
+  const mdMatch = body.match(/!\[[^\]]*\]\(\s*([^)\s]+)(?:\s+["'][^"']*["'])?\s*\)/);
+  if (mdMatch?.[1]) return mdMatch[1];
+  const htmlMatch = body.match(/<img[^>]+src=["']([^"']+)["']/i);
+  return htmlMatch?.[1] || '';
+}
+
+/** 从 Markdown 正文提取纯文本摘要 */
+export function postExcerpt(body = '', maxLen = 110): string {
+  const plain = body
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/\$\$[\s\S]*?\$\$/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[\\#>*_~`]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!plain) return '';
+  return plain.length > maxLen ? `${plain.slice(0, maxLen).trim()}…` : plain;
+}

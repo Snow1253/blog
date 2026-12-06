@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import GiscusComments from '../components/GiscusComments.astro';
-import { getPublishedPosts, countTags, formatDate } from '../utils/posts';
+import { getPublishedPosts, countTags, formatDate, resolvePostCover } from '../utils/posts';
 import { Archive, Search, List, LayoutGrid } from '@lucide/astro';
 
 const posts = await getPublishedPosts();
@@ -93,7 +93,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
     <!-- 网格视图 -->
     <div id="archive-grid" class="hidden grid-cols-1 sm:grid-cols-2 gap-5">
-      {posts.map((p) => (
+      {posts.map((p) => {
+        const cover = resolvePostCover(p);
+        return (
         <a
           href={`/posts/${p.id}`}
           data-grid-item
@@ -101,9 +103,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
           data-hay={`${p.data.title} ${p.data.description} ${p.data.tags.join(' ')}`.toLowerCase()}
           class="bento-card bento-card-hover overflow-hidden flex flex-col group"
         >
-          {p.data.cover && (
+          {cover && (
             <div class="aspect-[16/9] overflow-hidden bg-ink-100 dark:bg-ink-900">
-              <img src={p.data.cover} alt="" loading="lazy" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              <img src={cover} alt="" loading="lazy" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
             </div>
           )}
           <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
@@ -119,7 +121,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
             )}
           </div>
         </a>
-      ))}
+        );
+      })}
       <p id="archive-empty-grid" class="hidden sm:col-span-2 bento-card p-10 text-center text-ink-500 dark:text-ink-300 text-sm">没有匹配的文章。</p>
     </div>
 

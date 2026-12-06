@@ -6,7 +6,7 @@ import SocialLinks from '../components/SocialLinks.astro';
 import VolumeControl from '../components/VolumeControl.astro';
 import GiscusComments from '../components/GiscusComments.astro';
 import { siteConfig } from '../site.config';
-import { getPublishedPosts, formatDate } from '../utils/posts';
+import { getPublishedPosts, formatDate, resolvePostCover, postExcerpt, readingStats } from '../utils/posts';
 import { Search, Sun, Moon, Play, Pause, SkipBack, SkipForward, Music, Image, MessageCircleHeart } from '@lucide/astro';
 
 const isDev = import.meta.env.DEV;
@@ -15,9 +15,11 @@ const orderedPosts = [...allPosts.filter((p) => p.data.pinned), ...allPosts.filt
 const featuredPosts = orderedPosts.slice(0, 4).map((p) => ({
   slug: p.id,
   title: p.data.title,
-  description: p.data.description,
-  cover: p.data.cover || '',
+  description: p.data.description || postExcerpt(p.body, 88),
+  cover: resolvePostCover(p),
   date: formatDate(p.data.pubDate),
+  minutes: readingStats(p.body).minutes,
+  tags: p.data.tags.slice(0, 3),
 }));
 const recentPosts = orderedPosts.slice(0, 8);
 
@@ -199,38 +201,61 @@ const sigPool = siteConfig.signatureLines.length > 0
               class:list={[
                 'absolute inset-0 transition-colors',
                 featuredPosts[0].cover
-                  ? 'bg-linear-to-t from-black/75 via-black/30 to-black/10'
-                  : 'bg-linear-to-br from-sakura-500/20 via-transparent to-sakura-300/15',
+                  ? 'bg-linear-to-t from-black/80 via-black/30 to-black/15'
+                  : 'bg-linear-to-br from-sakura-500/20 via-sakura-300/8 to-sakura-400/22',
               ]}
             ></div>
-            <div class="relative h-full p-6 sm:p-7 flex flex-col justify-end">
-              <div class="flex items-center gap-2 text-xs">
-                <span class="px-2.5 py-0.5 rounded-full bg-sakura-500 text-white tracking-wider">LATEST</span>
+            <div class="relative h-full p-6 sm:p-7 flex flex-col justify-between gap-4">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-sakura-500 text-white tracking-wider">LATEST</span>
+                  <span
+                    id="featured-date"
+                    class:list={['font-mono', featuredPosts[0].cover ? 'text-white/85' : 'text-ink-500 dark:text-ink-300']}
+                  >
+                    {featuredPosts[0].date}
+                  </span>
+                </div>
                 <span
-                  id="featured-date"
-                  class:list={['font-mono', featuredPosts[0].cover ? 'text-white/80' : 'text-ink-500 dark:text-ink-300']}
+                  id="featured-readtime"
+                  class:list={['font-mono', featuredPosts[0].cover ? 'text-white/75' : 'text-ink-400']}
                 >
-                  {featuredPosts[0].date}
+                  约 {featuredPosts[0].minutes} 分钟
                 </span>
               </div>
-              <h2
-                id="featured-title"
-                class:list={[
-                  'mt-3 text-xl sm:text-2xl leading-snug line-clamp-2',
-                  featuredPosts[0].cover ? 'text-white' : 'text-ink-900 dark:text-white',
-                ]}
-              >
-                {featuredPosts[0].title}
-              </h2>
-              <p
-                id="featured-desc"
-                class:list={[
-                  'mt-2 text-sm line-clamp-2',
-                  featuredPosts[0].cover ? 'text-white/80' : 'text-ink-600 dark:text-ink-300',
-                ]}
-              >
-                {featuredPosts[0].description}
-              </p>
+
+              <div class="mt-auto">
+                <h2
+                  id="featured-title"
+                  class:list={[
+                    'text-xl sm:text-2xl leading-snug line-clamp-2',
+                    featuredPosts[0].cover ? 'text-white on-image' : 'text-ink-900 dark:text-white',
+                  ]}
+                >
+                  {featuredPosts[0].title}
+                </h2>
+                <p
+                  id="featured-desc"
+                  class:list={[
+                    'mt-2 text-sm line-clamp-3 leading-relaxed',
+                    featuredPosts[0].cover ? 'text-white/85' : 'text-ink-600 dark:text-ink-300',
+                  ]}
+                >
+                  {featuredPosts[0].description}
+                </p>
+                <div
+                  id="featured-tags"
+                  class:list={[
+                    'mt-3 flex flex-wrap gap-2 text-xs',
+                    featuredPosts[0].cover ? 'text-white/80' : 'text-sakura-600 dark:text-sakura-300',
+                    featuredPosts[0].tags.length === 0 && 'hidden',
+                  ]}
+                >
+                  {featuredPosts[0].tags.map((t) => (
+                    <span>#{t}</span>
+                  ))}
+                </div>
+              </div>
             </div>
           </a>
         ) : (
@@ -435,26 +460,42 @@ const sigPool = siteConfig.signatureLines.length > 0
           const bg = document.getElementById('featured-bg');
           const scrim = document.getElementById('featured-scrim');
           const date = document.getElementById('featured-date');
+          const readtime = document.getElementById('featured-readtime');
           const title = document.getElementById('featured-title');
           const desc = document.getElementById('featured-desc');
+          const tagsEl = document.getElementById('featured-tags');
           if (link) link.setAttribute('href', `/posts/${p.slug}`);
           if (bg) bg.style.backgroundImage = p.cover ? `url('${p.cover}')` : '';
           if (scrim) {
             scrim.className = p.cover
-              ? 'absolute inset-0 bg-linear-to-t from-black/75 via-black/30 to-black/10 transition-colors'
-              : 'absolute inset-0 bg-linear-to-br from-sakura-500/20 via-transparent to-sakura-300/15 transition-colors';
+              ? 'absolute inset-0 bg-linear-to-t from-black/80 via-black/30 to-black/15 transition-colors'
+              : 'absolute inset-0 bg-linear-to-br from-sakura-500/20 via-sakura-300/8 to-sakura-400/22 transition-colors';
           }
           if (date) {
             date.textContent = p.date;
-            date.className = `font-mono ${p.cover ? 'text-white/80' : 'text-ink-500 dark:text-ink-300'}`;
+            date.className = `font-mono ${p.cover ? 'text-white/85' : 'text-ink-500 dark:text-ink-300'}`;
+          }
+          if (readtime) {
+            readtime.textContent = `约 ${p.minutes} 分钟`;
+            readtime.className = `font-mono ${p.cover ? 'text-white/75' : 'text-ink-400'}`;
           }
           if (title) {
             title.textContent = p.title;
-            title.className = `mt-3 text-xl sm:text-2xl leading-snug line-clamp-2 ${p.cover ? 'text-white' : 'text-ink-900 dark:text-white'}`;
+            title.className = `text-xl sm:text-2xl leading-snug line-clamp-2 ${p.cover ? 'text-white on-image' : 'text-ink-900 dark:text-white'}`;
           }
           if (desc) {
             desc.textContent = p.description || '';
-            desc.className = `mt-2 text-sm line-clamp-2 ${p.cover ? 'text-white/80' : 'text-ink-600 dark:text-ink-300'}`;
+            desc.className = `mt-2 text-sm line-clamp-3 leading-relaxed ${p.cover ? 'text-white/85' : 'text-ink-600 dark:text-ink-300'}`;
+          }
+          if (tagsEl) {
+            tagsEl.className = `mt-3 flex flex-wrap gap-2 text-xs ${p.cover ? 'text-white/80' : 'text-sakura-600 dark:text-sakura-300'} ${p.tags?.length ? '' : 'hidden'}`;
+            tagsEl.replaceChildren(
+              ...(p.tags || []).map((t) => {
+                const span = document.createElement('span');
+                span.textContent = `#${t}`;
+                return span;
+              })
+            );
           }
           fDots.forEach((d, k) => {
             d.className = `h-1.5 rounded-full transition-all cursor-pointer ${k === fIdx ? 'w-5 bg-sakura-400' : 'w-1.5 bg-white/45 dark:bg-white/30'}`;

@@ -298,24 +298,7 @@ const isDev = import.meta.env.DEV;
             <span class="text-[11px] text-ink-400">支持直接粘贴 (Ctrl+V) 或拖拽图片上传 · Ctrl+S 保存</span>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-md-insert="\n## 小节标题\n" data-md-target="about-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">H2 标题</button>
-            <button type="button" data-md-insert="**加粗内容**" data-md-target="about-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">加粗</button>
-            <button type="button" data-md-insert="\n```ts\n// code\n```\n" data-md-target="about-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">代码块</button>
-            <label class="px-2.5 py-1 rounded-lg text-xs bg-sakura-500/15 text-sakura-600 dark:text-sakura-300 hover:bg-sakura-500 hover:text-white transition-colors inline-flex items-center gap-1 cursor-pointer">
-              <Upload class="w-3.5 h-3.5" /> 上传插图
-              <input id="about-md-upload" type="file" accept="image/*" multiple class="hidden" />
-            </label>
-            <button type="button" id="about-md-pick" class="glass-pill px-2.5 py-1 rounded-lg text-xs inline-flex items-center gap-1 cursor-pointer hover:bg-sakura-500 hover:text-white transition-colors">
-              <Images class="w-3.5 h-3.5" /> 素材库选图
-            </button>
-            <button type="button" data-md-insert="\n> 引用内容\n" data-md-target="about-content" class="glass-pill px-2.5 py-1 rounded-lg text-xs cursor-pointer hover:border-sakura-300">引用</button>
-          </div>
-          <span class="text-[11px] text-ink-400">支持直接粘贴 (Ctrl+V) 或拖拽图片上传</span>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <textarea
               id="post-content"
               rows="18"

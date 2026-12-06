@@ -3,7 +3,7 @@ import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageBanner from '../../components/PageBanner.astro';
 import GiscusComments from '../../components/GiscusComments.astro';
-import { getPublishedPosts, formatDate, readingStats } from '../../utils/posts';
+import { getPublishedPosts, formatDate, readingStats, resolvePostCover } from '../../utils/posts';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
@@ -21,6 +21,7 @@ const { post, prevPost, nextPost } = Astro.props;
 const { Content, headings } = await render(post);
 const toc = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 const stats = readingStats(post.body);
+const bannerImage = resolvePostCover(post);
 ---
 
 <BaseLayout title={post.data.title} description={post.data.description}>
@@ -28,7 +29,7 @@ const stats = readingStats(post.body);
     <div id="reading-progress" class="h-full w-0 bg-sakura-500 transition-[width] duration-75"></div>
   </div>
 
-  <PageBanner slot="hero" size="post" title={post.data.title} image={post.data.cover}>
+  <PageBanner slot="hero" size="post" title={post.data.title} image={bannerImage}>
     <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/85">
       <time datetime={post.data.pubDate.toISOString()} class="font-mono tracking-wide">{formatDate(post.data.pubDate)}</time>
       <span>{stats.count} 字 · 约 {stats.minutes} 分钟</span>
