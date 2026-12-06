@@ -5,4 +5,4 @@ location: 书桌前
 images:
   - /uploads/艾玛-mx9y92k9.jpg
 ---
-test
+建好了自己的小站喵
