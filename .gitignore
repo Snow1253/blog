@@ -17,6 +17,9 @@ pnpm-debug.log*
 .env
 .env.production
 
+# local private habit dev data
+src/habits.local.json
+
 # macOS-specific files
 .DS_Store
 

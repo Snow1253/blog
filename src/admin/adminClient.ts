@@ -57,6 +57,7 @@ type MomentItem = {
   mood: string;
   location: string;
   images: string[];
+  draft: boolean;
   content: string;
 };
 
@@ -900,7 +901,7 @@ export function initAdminConsole() {
     setVal('post-desc', activePost.description);
     setVal('post-content', activePost.content);
     setChecked('post-pinned', activePost.pinned);
-    setChecked('post-draft', activePost.draft);
+    setChecked('post-visible', !activePost.draft);
     syncPostCoverPreview();
 
     const viewLink = document.getElementById('post-view-link') as HTMLAnchorElement | null;
@@ -932,7 +933,7 @@ export function initAdminConsole() {
         <div class="text-[11px] opacity-75 mt-1 flex items-center gap-2">
           <span>${escapeHtml(p.pubDate.slice(0, 10))}</span>
           ${p.pinned ? '<span>· 置顶</span>' : ''}
-          ${p.draft ? '<span>· 草稿</span>' : ''}
+          ${p.draft ? '<span>· 仅自己可见</span>' : ''}
         </div>
       </button>`
       )
@@ -1017,7 +1018,7 @@ export function initAdminConsole() {
         cover: val('post-cover').trim(),
         tags: val('post-tags').split(/[,，]/).map((t) => t.trim()).filter(Boolean),
         pinned: checked('post-pinned'),
-        draft: checked('post-draft'),
+        draft: !checked('post-visible'),
         content: val('post-content'),
       }),
     });
@@ -1095,6 +1096,7 @@ export function initAdminConsole() {
           mood: '',
           location: '',
           images: [],
+          draft: false,
           content: '',
         };
     setVal('moment-slug', activeMoment.slug);
@@ -1103,6 +1105,7 @@ export function initAdminConsole() {
     setVal('moment-location', activeMoment.location);
     setVal('moment-images', activeMoment.images.join('\n'));
     setVal('moment-content', activeMoment.content);
+    setChecked('moment-visible', !activeMoment.draft);
     renderMomentImagesPreview();
     renderMomentPreview();
   };
@@ -1121,7 +1124,7 @@ export function initAdminConsole() {
           activeMoment?.slug === m.slug ? 'bg-sakura-500 text-white shadow' : 'glass-pill hover:bg-sakura-500/10'
         }">
         <div class="text-xs line-clamp-2">${escapeHtml(m.content || '空内容')}</div>
-        <div class="text-[11px] opacity-75 mt-1">${escapeHtml(m.pubDate.slice(0, 16))} ${m.mood ? `· ${escapeHtml(m.mood)}` : ''}</div>
+        <div class="text-[11px] opacity-75 mt-1">${escapeHtml(m.pubDate.slice(0, 16))}${m.mood ? ` · ${escapeHtml(m.mood)}` : ''}${m.draft ? ' · 仅自己可见' : ''}</div>
       </button>`
       )
       .join('');
@@ -1182,6 +1185,7 @@ export function initAdminConsole() {
         mood: val('moment-mood').trim(),
         location: val('moment-location').trim(),
         images: val('moment-images').split('\n').map((u) => u.trim()).filter(Boolean),
+        draft: !checked('moment-visible'),
         content,
       }),
     });

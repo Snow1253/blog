@@ -23,6 +23,7 @@ const moments = defineCollection({
     mood: z.string().optional(),
     location: z.string().optional(),
     images: z.array(z.string()).default([]),
+    draft: z.boolean().default(false),
   }),
 });
 

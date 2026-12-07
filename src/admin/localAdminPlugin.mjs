@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import matter from 'gray-matter';
@@ -195,6 +196,7 @@ export function localAdminPlugin() {
                   mood: parsed.data.mood || '',
                   location: parsed.data.location || '',
                   images: Array.isArray(parsed.data.images) ? parsed.data.images : [],
+                  draft: Boolean(parsed.data.draft),
                   content: parsed.content.trim(),
                 };
               }).sort((a, b) => new Date(b.pubDate).getTime() - new Date(a.pubDate).getTime());
@@ -215,6 +217,7 @@ export function localAdminPlugin() {
                 images: Array.isArray(body.images)
                   ? body.images.map((u) => String(u).trim()).filter(Boolean)
                   : [],
+                draft: Boolean(body.draft),
               };
 
               const fileText = matter.stringify(String(body.content || '').trim() + '\n', frontmatter);
@@ -413,6 +416,159 @@ export function localAdminPlugin() {
           }
 
           return next();
+        } catch (err) {
+          return sendJson(res, 500, { error: err instanceof Error ? err.message : '服务器内部错误' });
+        }
+      });
+
+      // 本地开发态 /api/habits 接口（模拟 Cloudflare Pages Function，数据存放在被 gitignore 忽略的 src/habits.local.json）
+      const habitsPath = path.join(rootDir, 'src', 'habits.local.json');
+      const HABITS_COOKIE = 'habits_session';
+      const VALID_HABIT_COLORS = new Set(['sakura', 'lavender', 'sky', 'mint', 'amber']);
+
+      const loadLocalHabits = () => {
+        if (!fs.existsSync(habitsPath)) return { habits: [], logs: {} };
+        try {
+          const parsed = JSON.parse(fs.readFileSync(habitsPath, 'utf-8'));
+          return {
+            habits: Array.isArray(parsed?.habits) ? parsed.habits : [],
+            logs: parsed?.logs && typeof parsed.logs === 'object' ? parsed.logs : {},
+          };
+        } catch {
+          return { habits: [], logs: {} };
+        }
+      };
+
+      const saveLocalHabits = (data) => {
+        fs.writeFileSync(habitsPath, JSON.stringify(data, null, 2) + '\n', 'utf-8');
+      };
+
+      const signLocalToken = (payloadB64, secret) =>
+        crypto.createHmac('sha256', secret).update(payloadB64).digest('base64url');
+
+      const isLocalHabitAuthed = (req, secret) => {
+        const cookieHeader = String(req.headers.cookie || '');
+        const token = cookieHeader
+          .split(';')
+          .map((s) => s.trim())
+          .find((s) => s.startsWith(`${HABITS_COOKIE}=`))
+          ?.slice(HABITS_COOKIE.length + 1) || '';
+        const [payloadB64, sig] = token.split('.');
+        if (!payloadB64 || !sig) return false;
+        const expected = signLocalToken(payloadB64, secret);
+        if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+          return false;
+        }
+        try {
+          const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf-8'));
+          return typeof payload.exp === 'number' && payload.exp > Date.now();
+        } catch {
+          return false;
+        }
+      };
+
+      server.middlewares.use('/api/habits', async (req, res) => {
+        const host = String(req.headers.host || '');
+        if (!host.startsWith('localhost:') && !host.startsWith('127.0.0.1:')) {
+          return sendJson(res, 403, { error: '仅允许本机访问' });
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        const password = process.env.HABITS_PASSWORD || '123456';
+        const secret = process.env.HABITS_TOKEN_SECRET || `habits:${password}`;
+        const method = req.method || 'GET';
+
+        try {
+          if (method === 'GET') {
+            if (!isLocalHabitAuthed(req, secret)) {
+              return sendJson(res, 401, { authenticated: false, error: '需要密码登录' });
+            }
+            return sendJson(res, 200, { authenticated: true, data: loadLocalHabits() });
+          }
+
+          if (method === 'POST') {
+            const body = await readRequestBody(req);
+            const action = String(body?.action || '');
+
+            if (action === 'logout') {
+              res.setHeader('Set-Cookie', `${HABITS_COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`);
+              return sendJson(res, 200, { ok: true, authenticated: false });
+            }
+
+            if (action === 'login') {
+              const input = String(body?.password || '');
+              const ha = crypto.createHash('sha256').update(input).digest();
+              const hb = crypto.createHash('sha256').update(password).digest();
+              if (!input || !crypto.timingSafeEqual(ha, hb)) {
+                return sendJson(res, 401, { error: '密码不正确' });
+              }
+              const payloadB64 = Buffer.from(JSON.stringify({ exp: Date.now() + 30 * 24 * 3600 * 1000 })).toString('base64url');
+              const sig = signLocalToken(payloadB64, secret);
+              res.setHeader('Set-Cookie', `${HABITS_COOKIE}=${payloadB64}.${sig}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000`);
+              return sendJson(res, 200, { ok: true, authenticated: true, data: loadLocalHabits() });
+            }
+
+            if (!isLocalHabitAuthed(req, secret)) {
+              return sendJson(res, 401, { authenticated: false, error: '登录已过期，请重新输入密码' });
+            }
+
+            const store = loadLocalHabits();
+            const nowIso = new Date().toISOString();
+
+            if (action === 'save_habit') {
+              const h = body?.habit || {};
+              const name = String(h.name || '').trim().slice(0, 60);
+              if (!name) return sendJson(res, 400, { error: '请填写习惯名称' });
+              const color = VALID_HABIT_COLORS.has(h.color) ? String(h.color) : 'sakura';
+              const frequencyType = h.frequencyType === 'weekly' ? 'weekly' : 'daily';
+              const weeklyTarget = Math.max(1, Math.min(7, Number(h.weeklyTarget) || 3));
+              const archived = Boolean(h.archived);
+              const id = String(h.id || '').trim() || `habit-${Date.now().toString(36)}`;
+              const idx = store.habits.findIndex((item) => item.id === id);
+              if (idx >= 0) {
+                store.habits[idx] = { ...store.habits[idx], name, color, frequencyType, weeklyTarget, archived };
+              } else {
+                store.habits.unshift({ id, name, color, frequencyType, weeklyTarget, archived, createdAt: nowIso });
+              }
+              saveLocalHabits(store);
+              return sendJson(res, 200, { ok: true, data: store, message: '习惯已保存' });
+            }
+
+            if (action === 'delete_habit') {
+              const id = String(body?.id || '').trim();
+              store.habits = store.habits.filter((h) => h.id !== id);
+              delete store.logs[id];
+              saveLocalHabits(store);
+              return sendJson(res, 200, { ok: true, data: store, message: '习惯已删除' });
+            }
+
+            if (action === 'toggle_log' || action === 'update_note') {
+              const habitId = String(body?.habitId || '').trim();
+              const dateKey = String(body?.date || '').trim();
+              if (!habitId || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+                return sendJson(res, 400, { error: '参数无效' });
+              }
+              if (!store.logs[habitId]) store.logs[habitId] = {};
+              const prev = store.logs[habitId][dateKey];
+              const nextDone = action === 'toggle_log' ? Boolean(body?.done) : Boolean(prev?.done);
+              const nextNote =
+                body?.note !== undefined ? String(body.note).trim().slice(0, 140) : String(prev?.note || '');
+              if (!nextDone && !nextNote) {
+                delete store.logs[habitId][dateKey];
+              } else {
+                store.logs[habitId][dateKey] = {
+                  done: nextDone,
+                  ...(nextNote ? { note: nextNote } : {}),
+                  updatedAt: nowIso,
+                };
+              }
+              saveLocalHabits(store);
+              return sendJson(res, 200, { ok: true, data: store });
+            }
+
+            return sendJson(res, 400, { error: '未知操作' });
+          }
+
+          return sendJson(res, 405, { error: '不支持的请求方法' });
         } catch (err) {
           return sendJson(res, 500, { error: err instanceof Error ? err.message : '服务器内部错误' });
         }

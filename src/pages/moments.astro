@@ -1,11 +1,12 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import GiscusComments from '../components/GiscusComments.astro';
 import { siteConfig } from '../site.config';
+import { getPublicMoments } from '../utils/posts';
 import { MessageCircleHeart, ArrowUpDown } from '@lucide/astro';
 
-const moments = (await getCollection('moments')).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const moments = await getPublicMoments();
 const rendered = await Promise.all(moments.map(async (m) => ({ m, ...(await render(m)) })));
 
 const fmt = (d: Date) =>

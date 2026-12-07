@@ -1,0 +1,683 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { HABIT_COLORS } from '../utils/habits';
+import { Lock, CheckCircle2, Plus, ChevronLeft, ChevronRight, LogOut, Archive, Flame, CalendarDays, X } from '@lucide/astro';
+
+const isDev = import.meta.env.DEV;
+---
+
+<BaseLayout title="习惯" description="个人习惯打卡与统计" noindex={true}>
+  <div id="habits-root" class="max-w-4xl mx-auto space-y-6 rise">
+    <!-- 锁屏鉴权界面 -->
+    <section id="habits-lock" class="bento-card max-w-md mx-auto my-8 p-7 sm:p-9 text-center space-y-5">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-sakura-500/15 flex items-center justify-center text-sakura-500">
+        <Lock class="w-7 h-7" />
+      </div>
+      <div>
+        <span class="section-label justify-center">Private</span>
+        <h1 class="mt-2 text-2xl text-ink-900 dark:text-white">私密习惯跟踪</h1>
+        <p class="mt-1.5 text-xs sm:text-sm text-ink-500 dark:text-ink-300 leading-relaxed">
+          仅博主本人可见，输入访问密码后可查看统计与跨设备打卡
+        </p>
+      </div>
+
+      <form id="habits-login-form" class="space-y-3 text-left">
+        <input
+          id="habits-pwd-input"
+          type="password"
+          autocomplete="current-password"
+          placeholder="请输入访问密码…"
+          required
+          class="w-full glass-pill rounded-2xl px-4 py-3 text-sm outline-none text-ink-900 dark:text-white placeholder:text-ink-400 focus:border-sakura-400"
+        />
+        <p id="habits-lock-err" class="hidden text-xs text-rose-500 dark:text-rose-300 px-1"></p>
+        <button
+          type="submit"
+          id="habits-login-btn"
+          class="w-full py-3 rounded-2xl bg-sakura-500 hover:bg-sakura-600 text-white text-sm shadow-lg shadow-sakura-500/20 cursor-pointer transition-colors"
+        >
+          解锁进入
+        </button>
+      </form>
+
+      {isDev && (
+        <p class="text-[11px] text-ink-400">
+          本地开发默认密码为 <code>123456</code>（线上请在 Cloudflare Pages 环境变量设置 <code>HABITS_PASSWORD</code>）
+        </p>
+      )}
+    </section>
+
+    <!-- 已解锁主界面 -->
+    <div id="habits-app" class="hidden space-y-6">
+      <!-- 顶部控制栏 -->
+      <section class="bento-card p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="section-label">Habits</span>
+          <h1 class="mt-2 text-2xl sm:text-3xl text-ink-900 dark:text-white inline-flex items-center gap-2.5">
+            <CheckCircle2 class="w-6 h-6 text-sakura-500" />
+            习惯跟踪
+          </h1>
+          <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <button type="button" id="habits-prev-day" aria-label="前一天" class="glass-pill p-1.5 rounded-xl hover:text-sakura-500 cursor-pointer transition-colors">
+              <ChevronLeft class="w-4 h-4" />
+            </button>
+            <input
+              id="habits-date-input"
+              type="date"
+              aria-label="选择打卡日期"
+              class="glass-pill rounded-xl px-3 py-1.5 text-xs sm:text-sm font-mono text-ink-800 dark:text-ink-100 outline-none focus:border-sakura-400"
+            />
+            <button type="button" id="habits-next-day" aria-label="后一天" class="glass-pill p-1.5 rounded-xl hover:text-sakura-500 cursor-pointer transition-colors">
+              <ChevronRight class="w-4 h-4" />
+            </button>
+            <button type="button" id="habits-today-btn" class="glass-pill px-2.5 py-1.5 rounded-xl text-xs hover:bg-sakura-500 hover:text-white cursor-pointer transition-colors">
+              回到今天
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 self-start md:self-center">
+          <button type="button" id="habits-add-btn" class="px-4 py-2 rounded-2xl bg-sakura-500 hover:bg-sakura-600 text-white text-xs sm:text-sm shadow inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+            <Plus class="w-4 h-4" /> 新建习惯
+          </button>
+          <button type="button" id="habits-toggle-archived" class="glass-pill px-3.5 py-2 rounded-2xl text-xs sm:text-sm inline-flex items-center gap-1.5 hover:text-sakura-500 cursor-pointer transition-colors">
+            <Archive class="w-3.5 h-3.5" /> <span>显示已归档</span>
+          </button>
+          <button type="button" id="habits-logout-btn" class="glass-pill px-3.5 py-2 rounded-2xl text-xs sm:text-sm inline-flex items-center gap-1.5 text-ink-500 hover:text-rose-500 cursor-pointer transition-colors">
+            <LogOut class="w-3.5 h-3.5" /> 锁定
+          </button>
+        </div>
+      </section>
+
+      <!-- 概览统计条 -->
+      <section class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bento-card p-4 sm:p-5">
+          <p class="text-xs text-ink-400">当日完成</p>
+          <p id="stat-day-done" class="mt-1.5 text-2xl font-mono text-sakura-600 dark:text-sakura-300">0/0</p>
+        </div>
+        <div class="bento-card p-4 sm:p-5">
+          <p class="text-xs text-ink-400">本周累计</p>
+          <p id="stat-week-done" class="mt-1.5 text-2xl font-mono text-ink-900 dark:text-white">0</p>
+        </div>
+        <div class="bento-card p-4 sm:p-5">
+          <p class="text-xs text-ink-400">历史总打卡</p>
+          <p id="stat-total-done" class="mt-1.5 text-2xl font-mono text-ink-900 dark:text-white">0</p>
+        </div>
+        <div class="bento-card p-4 sm:p-5">
+          <p class="text-xs text-ink-400">最高连续</p>
+          <p id="stat-best-streak" class="mt-1.5 text-2xl font-mono text-ink-900 dark:text-white inline-flex items-center gap-1.5">
+            <Flame class="w-5 h-5 text-amber-500" />
+            <span>0</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- 习惯卡片列表 -->
+      <section id="habits-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></section>
+
+      <!-- 年度热力图与近期备注 -->
+      <section class="bento-card p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <CalendarDays class="w-4 h-4 text-sakura-500" />
+            <h2 id="habits-heatmap-title" class="text-sm sm:text-base text-ink-900 dark:text-white">年度打卡热力图</h2>
+          </div>
+          <div id="habits-filter-pills" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="overflow-x-auto pb-2">
+          <div class="inline-flex gap-2 min-w-max">
+            <div class="flex flex-col justify-between pt-5 pb-[2px] text-[10px] font-mono text-ink-400 select-none leading-[12px]">
+              <span class="h-[11px]"></span>
+              <span class="h-[11px]">Mon</span>
+              <span class="h-[11px]"></span>
+              <span class="h-[11px]">Wed</span>
+              <span class="h-[11px]"></span>
+              <span class="h-[11px]">Fri</span>
+              <span class="h-[11px]"></span>
+            </div>
+            <div>
+              <div id="habits-heatmap-months" class="relative h-4 mb-1 text-[10px] font-mono text-ink-400 select-none"></div>
+              <div id="habits-heatmap-grid" class="grid grid-flow-col grid-rows-7 gap-[3px]"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t hairline space-y-3">
+          <h3 class="section-label">近期打卡备注</h3>
+          <div id="habits-notes-list" class="space-y-2 text-xs sm:text-sm"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 新建 / 编辑习惯弹窗 -->
+    <div id="habit-modal" role="dialog" aria-modal="true" aria-label="编辑习惯" class="hidden fixed inset-0 z-[75] bg-black/45 backdrop-blur-xs p-4 flex items-center justify-center">
+      <div id="habit-modal-dialog" class="glass rounded-3xl w-full max-w-md p-6 space-y-5 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 id="habit-modal-title" class="text-lg text-ink-900 dark:text-white">新建习惯</h3>
+          <button type="button" id="habit-modal-close" aria-label="关闭" class="p-1.5 rounded-full text-ink-400 hover:text-ink-900 dark:hover:text-white cursor-pointer">
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <form id="habit-form" class="space-y-4">
+          <input type="hidden" id="habit-edit-id" />
+          <label class="block space-y-1.5 text-xs text-ink-600 dark:text-ink-200">
+            <span>习惯名称</span>
+            <input id="habit-name-input" type="text" required maxlength="60" placeholder="例如：23:30 前入睡 / 背单词 / 跑步" class="w-full glass-pill rounded-xl px-3.5 py-2.5 text-sm outline-none text-ink-900 dark:text-white focus:border-sakura-400" />
+          </label>
+
+          <div class="space-y-1.5 text-xs text-ink-600 dark:text-ink-200">
+            <span>主题色标</span>
+            <div id="habit-color-picker" class="flex flex-wrap gap-2">
+              {HABIT_COLORS.map((c) => (
+                <button
+                  type="button"
+                  data-habit-color={c.id}
+                  class="px-3 py-1.5 rounded-xl glass-pill inline-flex items-center gap-1.5 text-xs cursor-pointer transition-all"
+                >
+                  <span class="w-3 h-3 rounded-full" style={`background-color: ${c.dot};`}></span>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs text-ink-600 dark:text-ink-200">
+            <label class="space-y-1.5">
+              <span>目标频率</span>
+              <select id="habit-freq-select" class="w-full glass-pill rounded-xl px-3 py-2.5 text-sm outline-none text-ink-900 dark:text-white">
+                <option value="daily">每日坚持</option>
+                <option value="weekly">每周目标</option>
+              </select>
+            </label>
+            <label id="habit-weekly-wrap" class="hidden space-y-1.5">
+              <span>每周几次（1~7）</span>
+              <input id="habit-weekly-input" type="number" min="1" max="7" value="3" class="w-full glass-pill rounded-xl px-3 py-2.5 text-sm outline-none font-mono text-ink-900 dark:text-white" />
+            </label>
+          </div>
+
+          <label id="habit-archived-wrap" class="hidden inline-flex items-center gap-2 text-xs sm:text-sm text-ink-600 dark:text-ink-200 cursor-pointer">
+            <input id="habit-archived-input" type="checkbox" class="w-4 h-4 accent-sakura-500" />
+            归档此习惯（保留历史记录，默认折叠）
+          </label>
+
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button type="button" id="habit-modal-cancel" class="glass-pill px-4 py-2 rounded-xl text-xs sm:text-sm cursor-pointer">取消</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-sakura-500 hover:bg-sakura-600 text-white text-xs sm:text-sm shadow cursor-pointer transition-colors">保存</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import {
+    HABIT_COLORS,
+    todayDateKey,
+    shiftDateKey,
+    calcHabitStats,
+    buildHabitsHeatmap,
+    type HabitColor,
+    type HabitItem,
+    type HabitsStore,
+  } from '../utils/habits';
+
+  const HEAT_CLS: Record<0 | 1 | 2 | 3 | 4, string> = {
+    0: 'bg-ink-200/70 dark:bg-white/10',
+    1: 'bg-sakura-200 dark:bg-sakura-900/75',
+    2: 'bg-sakura-300 dark:bg-sakura-700',
+    3: 'bg-sakura-400 dark:bg-sakura-600',
+    4: 'bg-sakura-500 dark:bg-sakura-400',
+  };
+
+  function escapeHtml(str: string): string {
+    return String(str).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] || ch));
+  }
+
+  function initHabitsPage() {
+    const root = document.getElementById('habits-root');
+    if (!root) return;
+
+    const lockEl = document.getElementById('habits-lock');
+    const appEl = document.getElementById('habits-app');
+    const loginForm = document.getElementById('habits-login-form') as HTMLFormElement | null;
+    const pwdInput = document.getElementById('habits-pwd-input') as HTMLInputElement | null;
+    const lockErr = document.getElementById('habits-lock-err');
+    const dateInput = document.getElementById('habits-date-input') as HTMLInputElement | null;
+
+    const toast = (msg: string) => (window as any).showToast?.(msg);
+
+    let store: HabitsStore = { habits: [], logs: {} };
+    let selectedDate = todayDateKey();
+    let showArchived = false;
+    let filterHabitId = '';
+    let selectedColor: HabitColor = 'sakura';
+
+    if (dateInput) dateInput.value = selectedDate;
+
+    const colorMeta = (id: string) => HABIT_COLORS.find((c) => c.id === id) || HABIT_COLORS[0];
+
+    const api = async (method: 'GET' | 'POST', body?: unknown) => {
+      const res = await fetch('/api/habits', {
+        method,
+        headers: method === 'POST' ? { 'Content-Type': 'application/json' } : undefined,
+        body: method === 'POST' ? JSON.stringify(body) : undefined,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        lockEl?.classList.remove('hidden');
+        appEl?.classList.add('hidden');
+        throw new Error(json.error || '请先输入密码');
+      }
+      if (!res.ok) throw new Error(json.error || `请求失败 (${res.status})`);
+      return json;
+    };
+
+    const renderStats = () => {
+      const active = store.habits.filter((h) => !h.archived);
+      let dayDone = 0;
+      let weekDone = 0;
+      let totalDone = 0;
+      let bestStreak = 0;
+
+      for (const h of store.habits) {
+        const logs = store.logs[h.id];
+        const st = calcHabitStats(h, logs, selectedDate);
+        totalDone += st.totalDone;
+        if (st.longestStreak > bestStreak) bestStreak = st.longestStreak;
+        if (!h.archived) {
+          if (logs?.[selectedDate]?.done) dayDone++;
+          weekDone += st.weekDone;
+        }
+      }
+
+      const dayEl = document.getElementById('stat-day-done');
+      const weekEl = document.getElementById('stat-week-done');
+      const totalEl = document.getElementById('stat-total-done');
+      const streakEl = document.querySelector('#stat-best-streak span');
+      if (dayEl) dayEl.textContent = `${dayDone}/${active.length}`;
+      if (weekEl) weekEl.textContent = String(weekDone);
+      if (totalEl) totalEl.textContent = String(totalDone);
+      if (streakEl) streakEl.textContent = `${bestStreak}`;
+    };
+
+    const renderList = () => {
+      const box = document.getElementById('habits-list');
+      if (!box) return;
+      const visible = store.habits.filter((h) => showArchived || !h.archived);
+      if (visible.length === 0) {
+        box.innerHTML = `
+          <div class="md:col-span-2 bento-card p-10 text-center text-sm text-ink-500 dark:text-ink-300">
+            ${store.habits.length === 0 ? '还没有习惯项，点击右上角「新建习惯」开始记录吧。' : '当前没有进行中的习惯（可点击「显示已归档」查看旧习惯）。'}
+          </div>`;
+        return;
+      }
+
+      const last7: string[] = [];
+      for (let i = 6; i >= 0; i--) last7.push(shiftDateKey(selectedDate, -i));
+
+      box.innerHTML = visible
+        .map((h) => {
+          const c = colorMeta(h.color);
+          const logsMap = store.logs[h.id] || {};
+          const entry = logsMap[selectedDate];
+          const done = Boolean(entry?.done);
+          const note = entry?.note || '';
+          const stats = calcHabitStats(h, logsMap, selectedDate);
+          const freqText = h.frequencyType === 'weekly' ? `本周 ${stats.weekDone}/${h.weeklyTarget} 次` : '每日目标';
+          const streakUnit = h.frequencyType === 'weekly' ? '周' : '天';
+
+          return `
+            <article class="bento-card p-5 flex flex-col justify-between gap-4 ${h.archived ? 'opacity-70' : ''}">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${c.dot};"></span>
+                    <h2 class="text-base sm:text-lg text-ink-900 dark:text-white truncate">${escapeHtml(h.name)}</h2>
+                    ${h.archived ? '<span class="px-2 py-0.5 rounded-full text-[11px] glass-pill text-ink-400">已归档</span>' : ''}
+                  </div>
+                  <div class="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink-500 dark:text-ink-300">
+                    <span class="glass-pill px-2 py-0.5 rounded-full">${freqText}</span>
+                    <span class="text-sakura-600 dark:text-sakura-300 font-mono">连续 ${stats.currentStreak}${streakUnit}</span>
+                    <span class="text-ink-400 font-mono">累计 ${stats.totalDone} 次</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  data-habit-toggle="${escapeHtml(h.id)}"
+                  class="px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-medium shrink-0 cursor-pointer transition-all ${
+                    done
+                      ? 'bg-sakura-500 text-white shadow shadow-sakura-500/20'
+                      : 'glass-pill text-ink-700 dark:text-ink-200 hover:border-sakura-400 hover:text-sakura-500'
+                  }"
+                >
+                  ${done ? '✓ 已完成' : '打卡'}
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5" title="近 7 天打卡轨迹">
+                  ${last7
+                    .map((dk) => {
+                      const ok = Boolean(logsMap[dk]?.done);
+                      return `<span title="${dk}" class="w-5 h-5 rounded-md text-[10px] font-mono flex items-center justify-center ${
+                        ok ? 'text-white' : 'bg-ink-200/60 dark:bg-white/10 text-ink-400'
+                      }" style="${ok ? `background-color: ${c.dot};` : ''}">${dk.slice(8)}</span>`;
+                    })
+                    .join('')}
+                </div>
+                <div class="flex items-center gap-1.5 text-xs">
+                  <button type="button" data-habit-edit="${escapeHtml(h.id)}" class="px-2 py-1 rounded-lg glass-pill hover:text-sakura-500 cursor-pointer">编辑</button>
+                  <button type="button" data-habit-del="${escapeHtml(h.id)}" class="px-2 py-1 rounded-lg bg-rose-500/12 text-rose-600 dark:text-rose-300 hover:bg-rose-500 hover:text-white cursor-pointer transition-colors">删</button>
+                </div>
+              </div>
+
+              <input
+                type="text"
+                data-habit-note="${escapeHtml(h.id)}"
+                value="${escapeHtml(note)}"
+                maxlength="140"
+                placeholder="记录 ${selectedDate} 的简短备注（回车或失焦保存）…"
+                class="w-full glass-pill rounded-xl px-3 py-1.5 text-xs outline-none text-ink-800 dark:text-ink-100 placeholder:text-ink-400 focus:border-sakura-400"
+              />
+            </article>`;
+        })
+        .join('');
+
+      box.querySelectorAll<HTMLButtonElement>('[data-habit-toggle]').forEach((btn) => {
+        btn.onclick = async () => {
+          const habitId = btn.dataset.habitToggle || '';
+          const curDone = Boolean(store.logs[habitId]?.[selectedDate]?.done);
+          try {
+            const res = await api('POST', { action: 'toggle_log', habitId, date: selectedDate, done: !curDone });
+            store = res.data;
+            renderAll();
+          } catch (err: any) {
+            toast(err.message);
+          }
+        };
+      });
+
+      box.querySelectorAll<HTMLInputElement>('[data-habit-note]').forEach((input) => {
+        const saveNote = async () => {
+          const habitId = input.dataset.habitNote || '';
+          const oldNote = store.logs[habitId]?.[selectedDate]?.note || '';
+          const nextNote = input.value.trim();
+          if (nextNote === oldNote) return;
+          try {
+            const res = await api('POST', { action: 'update_note', habitId, date: selectedDate, note: nextNote });
+            store = res.data;
+            renderHeatmapAndNotes();
+            toast('备注已保存');
+          } catch (err: any) {
+            toast(err.message);
+          }
+        };
+        input.onblur = () => saveNote();
+        input.onkeydown = (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            input.blur();
+          }
+        };
+      });
+
+      box.querySelectorAll<HTMLButtonElement>('[data-habit-edit]').forEach((btn) => {
+        btn.onclick = () => {
+          const found = store.habits.find((h) => h.id === btn.dataset.habitEdit);
+          if (found) openHabitModal(found);
+        };
+      });
+
+      box.querySelectorAll<HTMLButtonElement>('[data-habit-del]').forEach((btn) => {
+        btn.onclick = async () => {
+          const found = store.habits.find((h) => h.id === btn.dataset.habitDel);
+          if (!found || !confirm(`确定删除习惯「${found.name}」及其所有打卡记录吗？`)) return;
+          try {
+            const res = await api('POST', { action: 'delete_habit', id: found.id });
+            store = res.data;
+            if (filterHabitId === found.id) filterHabitId = '';
+            renderAll();
+            toast('已删除');
+          } catch (err: any) {
+            toast(err.message);
+          }
+        };
+      });
+    };
+
+    const renderHeatmapAndNotes = () => {
+      const pillsBox = document.getElementById('habits-filter-pills');
+      const monthsBox = document.getElementById('habits-heatmap-months');
+      const gridBox = document.getElementById('habits-heatmap-grid');
+      const titleEl = document.getElementById('habits-heatmap-title');
+      const notesBox = document.getElementById('habits-notes-list');
+
+      if (pillsBox) {
+        const items = [{ id: '', name: '全部习惯' }, ...store.habits.filter((h) => !h.archived || h.id === filterHabitId)];
+        pillsBox.innerHTML = items
+          .map(
+            (item) => `
+          <button type="button" data-filter-habit="${escapeHtml(item.id)}" class="px-3 py-1 rounded-full text-xs cursor-pointer transition-colors ${
+              filterHabitId === item.id ? 'bg-sakura-500 text-white' : 'glass-pill text-ink-600 dark:text-ink-200 hover:text-sakura-500'
+            }">${escapeHtml(item.name)}</button>`
+          )
+          .join('');
+        pillsBox.querySelectorAll<HTMLButtonElement>('[data-filter-habit]').forEach((b) => {
+          b.onclick = () => {
+            filterHabitId = b.dataset.filterHabit || '';
+            renderHeatmapAndNotes();
+          };
+        });
+      }
+
+      const heatmap = buildHabitsHeatmap(store.habits, store.logs, filterHabitId, todayDateKey());
+      if (titleEl) {
+        titleEl.textContent = `年度打卡热力图 · 近一年共 ${heatmap.total} 次`;
+      }
+      if (monthsBox) {
+        monthsBox.innerHTML = heatmap.months
+          .map((m) => `<span class="absolute top-0" style="left: ${m.weekIndex * 14}px;">${m.label}</span>`)
+          .join('');
+      }
+      if (gridBox) {
+        gridBox.innerHTML = heatmap.weeks
+          .flatMap((week) =>
+            week.map(
+              (cell) =>
+                `<span title="${cell.dateKey} · ${cell.count} 次打卡" class="w-[11px] h-[11px] rounded-[2px] ${HEAT_CLS[cell.level]}"></span>`
+            )
+          )
+          .join('');
+      }
+
+      if (notesBox) {
+        const habitMap = new Map(store.habits.map((h) => [h.id, h]));
+        const notes: Array<{ date: string; habitName: string; colorDot: string; note: string; done: boolean }> = [];
+        for (const [hid, entries] of Object.entries(store.logs)) {
+          if (filterHabitId && hid !== filterHabitId) continue;
+          const h = habitMap.get(hid);
+          if (!h) continue;
+          const c = colorMeta(h.color);
+          for (const [date, entry] of Object.entries(entries)) {
+            if (entry?.note) {
+              notes.push({ date, habitName: h.name, colorDot: c.dot, note: entry.note, done: Boolean(entry.done) });
+            }
+          }
+        }
+        notes.sort((a, b) => b.date.localeCompare(a.date));
+        notesBox.innerHTML = notes.length
+          ? notes
+              .slice(0, 12)
+              .map(
+                (n) => `
+              <div class="glass-pill rounded-2xl px-3.5 py-2.5 flex flex-wrap items-baseline justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${n.colorDot};"></span>
+                  <span class="text-ink-900 dark:text-white shrink-0">${escapeHtml(n.habitName)}</span>
+                  <span class="text-ink-600 dark:text-ink-300 truncate">${escapeHtml(n.note)}</span>
+                </div>
+                <span class="font-mono text-[11px] text-ink-400 shrink-0">${n.date}${n.done ? ' · 已打卡' : ''}</span>
+              </div>`
+              )
+              .join('')
+          : '<p class="text-xs text-ink-400">暂无打卡备注，可以在上方习惯卡片里随时记录。</p>';
+      }
+    };
+
+    const renderAll = () => {
+      renderStats();
+      renderList();
+      renderHeatmapAndNotes();
+    };
+
+    // --- 新建 / 编辑习惯弹窗 ---
+    const modal = document.getElementById('habit-modal');
+    const dialog = document.getElementById('habit-modal-dialog');
+    const modalTitle = document.getElementById('habit-modal-title');
+    const editIdInput = document.getElementById('habit-edit-id') as HTMLInputElement | null;
+    const nameInput = document.getElementById('habit-name-input') as HTMLInputElement | null;
+    const freqSelect = document.getElementById('habit-freq-select') as HTMLSelectElement | null;
+    const weeklyWrap = document.getElementById('habit-weekly-wrap');
+    const weeklyInput = document.getElementById('habit-weekly-input') as HTMLInputElement | null;
+    const archivedWrap = document.getElementById('habit-archived-wrap');
+    const archivedInput = document.getElementById('habit-archived-input') as HTMLInputElement | null;
+
+    const syncColorBtns = () => {
+      document.querySelectorAll<HTMLButtonElement>('[data-habit-color]').forEach((b) => {
+        const on = b.dataset.habitColor === selectedColor;
+        b.classList.toggle('ring-2', on);
+        b.classList.toggle('ring-sakura-500', on);
+      });
+    };
+
+    const syncFreqUi = () => {
+      weeklyWrap?.classList.toggle('hidden', freqSelect?.value !== 'weekly');
+    };
+
+    const openHabitModal = (habit?: HabitItem) => {
+      if (modalTitle) modalTitle.textContent = habit ? '编辑习惯' : '新建习惯';
+      if (editIdInput) editIdInput.value = habit?.id || '';
+      if (nameInput) nameInput.value = habit?.name || '';
+      selectedColor = habit?.color || 'sakura';
+      syncColorBtns();
+      if (freqSelect) freqSelect.value = habit?.frequencyType || 'daily';
+      if (weeklyInput) weeklyInput.value = String(habit?.weeklyTarget || 3);
+      syncFreqUi();
+      if (archivedInput) archivedInput.checked = Boolean(habit?.archived);
+      archivedWrap?.classList.toggle('hidden', !habit);
+      modal?.classList.remove('hidden');
+      requestAnimationFrame(() => nameInput?.focus());
+    };
+
+    const closeHabitModal = () => modal?.classList.add('hidden');
+
+    document.querySelectorAll<HTMLButtonElement>('[data-habit-color]').forEach((b) => {
+      b.onclick = () => {
+        selectedColor = (b.dataset.habitColor as HabitColor) || 'sakura';
+        syncColorBtns();
+      };
+    });
+    freqSelect?.addEventListener('change', syncFreqUi);
+    document.getElementById('habits-add-btn')?.addEventListener('click', () => openHabitModal());
+    document.getElementById('habit-modal-close')?.addEventListener('click', closeHabitModal);
+    document.getElementById('habit-modal-cancel')?.addEventListener('click', closeHabitModal);
+    modal?.addEventListener('click', (e) => {
+      if (e.target === modal && !dialog?.contains(e.target as Node)) closeHabitModal();
+    });
+
+    document.getElementById('habit-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await api('POST', {
+          action: 'save_habit',
+          habit: {
+            id: editIdInput?.value || undefined,
+            name: nameInput?.value.trim() || '',
+            color: selectedColor,
+            frequencyType: freqSelect?.value === 'weekly' ? 'weekly' : 'daily',
+            weeklyTarget: Number(weeklyInput?.value) || 3,
+            archived: Boolean(archivedInput?.checked),
+          },
+        });
+        store = res.data;
+        closeHabitModal();
+        renderAll();
+        toast(res.message || '习惯已保存');
+      } catch (err: any) {
+        toast(err.message);
+      }
+    });
+
+    // --- 日期切换 & 归档 & 锁定 ---
+    const setSelectedDate = (next: string) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(next)) return;
+      selectedDate = next;
+      if (dateInput) dateInput.value = next;
+      renderStats();
+      renderList();
+    };
+    dateInput?.addEventListener('change', () => setSelectedDate(dateInput.value));
+    document.getElementById('habits-prev-day')?.addEventListener('click', () => setSelectedDate(shiftDateKey(selectedDate, -1)));
+    document.getElementById('habits-next-day')?.addEventListener('click', () => setSelectedDate(shiftDateKey(selectedDate, 1)));
+    document.getElementById('habits-today-btn')?.addEventListener('click', () => setSelectedDate(todayDateKey()));
+
+    document.getElementById('habits-toggle-archived')?.addEventListener('click', (e) => {
+      showArchived = !showArchived;
+      const span = (e.currentTarget as HTMLElement).querySelector('span');
+      if (span) span.textContent = showArchived ? '隐藏已归档' : '显示已归档';
+      renderList();
+    });
+
+    document.getElementById('habits-logout-btn')?.addEventListener('click', async () => {
+      await fetch('/api/habits', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'logout' }),
+      }).catch(() => {});
+      store = { habits: [], logs: {} };
+      appEl?.classList.add('hidden');
+      lockEl?.classList.remove('hidden');
+      if (pwdInput) pwdInput.value = '';
+      toast('已锁定');
+    });
+
+    // --- 登录与初始会话探测 ---
+    const unlockWithData = (data: HabitsStore) => {
+      store = data || { habits: [], logs: {} };
+      lockErr?.classList.add('hidden');
+      lockEl?.classList.add('hidden');
+      appEl?.classList.remove('hidden');
+      renderAll();
+    };
+
+    loginForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!pwdInput) return;
+      lockErr?.classList.add('hidden');
+      try {
+        const res = await api('POST', { action: 'login', password: pwdInput.value });
+        pwdInput.value = '';
+        unlockWithData(res.data);
+      } catch (err: any) {
+        if (lockErr) {
+          lockErr.textContent = err.message || '密码错误';
+          lockErr.classList.remove('hidden');
+        }
+      }
+    });
+
+    api('GET')
+      .then((res) => {
+        if (res?.authenticated) unlockWithData(res.data);
+      })
+      .catch(() => {
+        // 保持锁屏
+      });
+  }
+
+  document.addEventListener('astro:page-load', initHabitsPage);
+</script>

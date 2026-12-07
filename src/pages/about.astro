@@ -1,17 +1,16 @@
 ---
-import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SocialLinks from '../components/SocialLinks.astro';
 import GiscusComments from '../components/GiscusComments.astro';
 import { siteConfig } from '../site.config';
-import { getPublishedPosts } from '../utils/posts';
+import { getPublishedPosts, getPublicMoments } from '../utils/posts';
 import { buildActivityData } from '../utils/activity';
 import { Content } from '../about.md';
 import { Activity } from '@lucide/astro';
 
 const isDev = import.meta.env.DEV;
 const posts = await getPublishedPosts();
-const moments = await getCollection('moments');
+const moments = await getPublicMoments();
 const { activities, heatmap } = buildActivityData(posts, moments, siteConfig.photos || []);
 
 const researchLines = (siteConfig.researchStatus || '').split('\n').map((s) => s.trim()).filter(Boolean);

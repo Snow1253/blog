@@ -253,8 +253,8 @@ const isDev = import.meta.env.DEV;
               <label class="inline-flex items-center gap-1.5 cursor-pointer">
                 <input id="post-pinned" type="checkbox" class="w-4 h-4 accent-sakura-500" /> 置顶
               </label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                <input id="post-draft" type="checkbox" class="w-4 h-4 accent-sakura-500" /> 草稿
+              <label class="inline-flex items-center gap-1.5 cursor-pointer" title="取消勾选后仅在本地后台可见，不会打包到线上页面">
+                <input id="post-visible" type="checkbox" checked class="w-4 h-4 accent-sakura-500" /> 对外可见
               </label>
             </div>
           </div>
@@ -323,13 +323,18 @@ const isDev = import.meta.env.DEV;
         </aside>
 
         <div class="lg:col-span-8 bento-card p-5 sm:p-6 space-y-4">
-          <div class="flex items-center gap-2">
-            <button type="button" id="moment-save-btn" class="px-4 py-2 rounded-xl bg-sakura-500 hover:bg-sakura-600 text-white text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors">
-              <Save class="w-4 h-4" /> 发布 / 保存
-            </button>
-            <button type="button" id="moment-delete-btn" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-600 hover:text-white dark:text-rose-300 text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors">
-              <Trash2 class="w-4 h-4" /> 删除
-            </button>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button type="button" id="moment-save-btn" class="px-4 py-2 rounded-xl bg-sakura-500 hover:bg-sakura-600 text-white text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                <Save class="w-4 h-4" /> 发布 / 保存
+              </button>
+              <button type="button" id="moment-delete-btn" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-600 hover:text-white dark:text-rose-300 text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                <Trash2 class="w-4 h-4" /> 删除
+              </button>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer" title="取消勾选后仅在本地后台可见，不会打包到线上页面">
+              <input id="moment-visible" type="checkbox" checked class="w-4 h-4 accent-sakura-500" /> 对外可见
+            </label>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
