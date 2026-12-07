@@ -467,14 +467,31 @@ export function localAdminPlugin() {
         }
       };
 
+      const readDotEnvValue = (key) => {
+        if (process.env[key]) return process.env[key];
+        const envPath = path.join(rootDir, '.env');
+        if (!fs.existsSync(envPath)) return '';
+        const lines = fs.readFileSync(envPath, 'utf-8').split(/\r?\n/);
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed.startsWith('#')) continue;
+          const eq = trimmed.indexOf('=');
+          if (eq <= 0) continue;
+          if (trimmed.slice(0, eq).trim() === key) {
+            return trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
+          }
+        }
+        return '';
+      };
+
       server.middlewares.use('/api/habits', async (req, res) => {
         const host = String(req.headers.host || '');
         if (!host.startsWith('localhost:') && !host.startsWith('127.0.0.1:')) {
           return sendJson(res, 403, { error: '仅允许本机访问' });
         }
         res.setHeader('Cache-Control', 'no-store');
-        const password = process.env.HABITS_PASSWORD || '123456';
-        const secret = process.env.HABITS_TOKEN_SECRET || `habits:${password}`;
+        const password = readDotEnvValue('HABITS_PASSWORD') || '123456';
+        const secret = readDotEnvValue('HABITS_TOKEN_SECRET') || `habits:${password}`;
         const method = req.method || 'GET';
 
         try {
